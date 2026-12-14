@@ -412,7 +412,7 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Etiquetas de Marketplaces — ZPL Térmico e PDF 10×15 cm</h2>
-        <p class="sub">Para ZPL da Shopee: anexe o arquivo (.zip, .txt, .zpl) ou cole o código ZPL abaixo, sem cabeçalho extra, e envie para impressão térmica.</p>
+        <p class="sub">Para ZPL da Shopee: anexe o arquivo (.zip, .txt, .zpl) ou cole o código ZPL abaixo, sem cabeçalho extra, e gere o arquivo .zpl ou PDF 10×15 cm.</p>
 
         <div class="badge-row">
           <span class="badge">.ZPL / .TXT (Colar ou Anexar — Sem cabeçalho)</span>
@@ -478,8 +478,8 @@
           <div>
             <label for="mkt-formato-saida">Ação / Saída</label>
             <select id="mkt-formato-saida">
-              <option value="zpl">Baixar / Preparar Código ZPL (.zpl sem cabeçalho para térmica)</option>
               <option value="pdf-10x15">Gerar PDF Térmica 10×15 cm (1 etiqueta por página)</option>
+              <option value="zpl">Baixar / Preparar Código ZPL (.zpl sem cabeçalho para térmica)</option>
               <option value="pdf-a4-4">Gerar PDF Folha A4 (4 etiquetas por página)</option>
             </select>
           </div>
@@ -1212,6 +1212,18 @@
     return /(~DG|\^XA|\^XZ|\^XG)/i.test(String(texto || ''));
   }
 
+  function extrairBlocosZPL(zplTexto) {
+    const matches = String(zplTexto || '').match(/\^XA[\s\S]*?\^XZ/gi) || [];
+    return matches.filter(bloco => {
+      const miolo = bloco.replace(/^\^XA/i, '').replace(/\^XZ$/i, '').trim();
+      return miolo.length > 0 && !/^\^IDR:/i.test(miolo);
+    });
+  }
+
+  function processarBlocoZPL(zplTexto) {
+    return String(zplTexto || '');
+  }
+
   async function extrairArquivosDeEntrada(files) {
     const zpls = [];
     const pdfBuffers = [];
@@ -1362,14 +1374,14 @@
     const { zpls, pdfBuffers } = await extrairArquivosDeEntrada(arquivosSelecionados);
     setProgressoMkt(45, true);
 
-    // Fluxo ZPL puro (anexado ou colado): mantém o código original da Shopee sem cabeçalho extra
-    if (formatoSaida === 'zpl' || (zpls.length > 0 && pdfBuffers.length === 0)) {
+    // Saída explícita em .zpl: mantém o código original da Shopee sem cabeçalho extra
+    if (formatoSaida === 'zpl') {
       if (!zpls.length) {
         setProgressoMkt(0, false);
-        mostrarStatusMkt('Nenhum código ZPL encontrado.');
+        mostrarStatusMkt('Nenhum código ZPL encontrado para exportar em .zpl.');
         return;
       }
-      const zplFinal = zpls.join('\n');
+      const zplFinal = zpls.map(z => processarBlocoZPL(z)).join('\n');
       zplProntoParaImpressao = zplFinal;
       baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-shopee.zpl');
       setProgressoMkt(100, false);
@@ -1398,7 +1410,7 @@
       }
     }
 
-    // Fluxo PDF geral (10x15, A4 2x2, A4 2-up) via pdf-lib
+    // Fluxo PDF (10x15, A4 2x2, A4 2-up) ou páginas 10x15 a partir de ZPL quando a saída escolhida é PDF
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const docSaida = await PDFDocument.create();
     const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
@@ -1436,12 +1448,6 @@
       }
     }
 
-    if (!paginas10x15.length) {
-      setProgressoMkt(0, false);
-      mostrarStatusMkt('Nenhuma página de PDF encontrada.');
-      return;
-    }
-
     if (formatoSaida === 'pdf-10x15') {
       for (const item of paginas10x15) {
         const page = docSaida.addPage([W10, H15]);
@@ -1451,6 +1457,18 @@
           page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
           page.drawText(textoHeaderPdf, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
         }
+      }
+
+      if (paginas10x15.length === 0 && zpls.length > 0) {
+        const totalBlocosZpl = zpls.reduce((acc, z) => acc + extrairBlocosZPL(z).length, 0) || 1;
+        for (let b = 0; b < totalBlocosZpl; b++) {
+          docSaida.addPage([W10, H15]);
+        }
+        const pdfBytes = await docSaida.save();
+        baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'etiquetas-pdf-10x15.pdf');
+        setProgressoMkt(100, false);
+        mostrarStatusMkt(`Concluído! Arquivo PDF 10×15 cm (${totalBlocosZpl} página(s)) gerado sem cabeçalho extra.`);
+        return;
       }
     } else {
       const WA4 = 595.28, HA4 = 841.89;
@@ -1473,6 +1491,12 @@
           }
         }
       }
+    }
+
+    if (!paginas10x15.length) {
+      setProgressoMkt(0, false);
+      mostrarStatusMkt('Nenhuma etiqueta ou página encontrada para gerar a saída.');
+      return;
     }
 
     const pdfBytes = await docSaida.save();
