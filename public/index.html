@@ -216,7 +216,6 @@
       font-size: 0.86rem;
     }
 
-    /* Pré-visualização de impressão Correios */
     .preview-wrapper {
       background: #cbd5e1;
       padding: 18px;
@@ -762,7 +761,6 @@
       const ch = clean[idx];
 
       if (ch === ':') {
-        // Repete a linha anterior no ZPL
         if (linhaAtual.length > 0) flushLinha();
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
@@ -774,7 +772,6 @@
       }
 
       if (ch === ',') {
-        // Preenche o restante da linha com 0x00
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
         for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) {
@@ -817,11 +814,11 @@
     return bytes.slice(0, totalEsperado);
   }
 
-  // Extrai gráficos ~DG (ex.: ~DGR:DEMO.GRF,totalBytes,rowBytes,dados)
+  // Extrai gráficos ~DG de forma tolerante
   function extrairGraficosDG(zplCompleto) {
     const graficos = {};
     const texto = String(zplCompleto || '');
-    const dgRegex = /~DG([A-Z0-9._:-]+),(\d+),(\d+),([\s\S]*?)(?=(?:~[A-Z]{2}|\^[A-Z]{2}|$))/gi;
+    const dgRegex = /~DG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\s\S]*?)(?=(?:~[A-Z]{2}|\^XA|\^XZ|$))/gi;
     let m;
 
     while ((m = dgRegex.exec(texto)) !== null) {
@@ -839,7 +836,10 @@
       graphicCanvas.width = larguraPx;
       graphicCanvas.height = alturaLinhas;
       const gCtx = graphicCanvas.getContext('2d');
-      const imgData = gCtx.createImageData(larguraPx, alturaLinhas);
+      gCtx.fillStyle = '#ffffff';
+      gCtx.fillRect(0, 0, larguraPx, alturaLinhas);
+
+      const imgData = gCtx.getImageData(0, 0, larguraPx, alturaLinhas);
       const data = imgData.data;
 
       let byteIdx = 0;
@@ -859,21 +859,20 @@
               data[idx] = 255;
               data[idx + 1] = 255;
               data[idx + 2] = 255;
-              data[idx + 3] = 0;
+              data[idx + 3] = 255;
             }
           }
         }
       }
 
       gCtx.putImageData(imgData, 0, 0);
-      graficos[nomeRaw] = graphicCanvas;
-      graficos[nomeCurto] = graphicCanvas;
+      graficos[nomeRaw] = { canvas: graphicCanvas, totalBytes, alturaLinhas, larguraPx };
+      graficos[nomeCurto] = { canvas: graphicCanvas, totalBytes, alturaLinhas, larguraPx };
     }
 
     return graficos;
   }
 
-  // Injeta cabeçalho ZPL nativo no topo de cada bloco de impressão ^XA ... ^XZ (ignora blocos ^IDR)
   function processarBlocoZPL(zplTexto, incluirCabecalho, prodNome, prodQtd) {
     if (!incluirCabecalho) return zplTexto;
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 58);
@@ -884,7 +883,6 @@
     });
   }
 
-  // Extrai apenas blocos ^XA ... ^XZ que geram impressão (ignora ^IDR)
   function extrairBlocosZPL(zplTexto) {
     const matches = String(zplTexto || '').match(/\^XA[\s\S]*?\^XZ/gi) || [];
     return matches.filter(bloco => {
@@ -893,7 +891,6 @@
     });
   }
 
-  // Renderiza um bloco ZPL (incluindo gráficos ~DG / ^XG da Shopee) em PNG 10x15 cm via Canvas
   function renderizarZPLParaPngDataUrl(blocoZpl, graficosDG, incluirCabecalho, textoHeader) {
     const canvas = document.createElement('canvas');
     canvas.width = 600;
@@ -920,8 +917,8 @@
     const areaAltura = canvas.height - yCursor - 10;
     const areaLargura = canvas.width - 20;
 
-    const xgMatch = blocoZpl.match(/\^FO(\d+),(\d+)[\s\S]*?\^XG([A-Z0-9._:-]+),(\d+),(\d+)/i) ||
-                    blocoZpl.match(/\^XG([A-Z0-9._:-]+),(\d+),(\d+)/i);
+    const xgMatch = blocoZpl.match(/\^FO(\d+),(\d+)[\s\S]*?\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i) ||
+                    blocoZpl.match(/\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
 
     let desenhouAlgo = false;
 
@@ -931,14 +928,15 @@
       const nomeCurto = nomeGraf.split(':').pop();
       const mx = Number(temFo ? xgMatch[4] : xgMatch[2]) || 1;
       const my = Number(temFo ? xgMatch[5] : xgMatch[3]) || 1;
-      const gCanvas = graficosDG[nomeGraf] || graficosDG[nomeCurto];
+      const entryGraf = graficosDG[nomeGraf] || graficosDG[nomeCurto];
 
-      if (gCanvas) {
+      if (entryGraf && entryGraf.canvas) {
+        const gCanvas = entryGraf.canvas;
         const wScaled = gCanvas.width * mx;
         const hScaled = gCanvas.height * my;
-        const fitScale = Math.min(areaLargura / wScaled, areaAltura / hScaled, 1.5);
-        const drawW = wScaled * fitScale;
-        const drawH = hScaled * fitScale;
+        const fitScale = Math.min(areaLargura / wScaled, areaAltura / hScaled);
+        const drawW = Math.max(10, wScaled * fitScale);
+        const drawH = Math.max(10, hScaled * fitScale);
         const drawX = 10 + (areaLargura - drawW) / 2;
         const drawY = yCursor;
 
@@ -1087,12 +1085,16 @@
     const H15 = 425.20;
     const paginas10x15 = [];
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
-    let totalGraficosDG = 0;
+    let infoGraficos = [];
 
     if (layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
       for (const zplTexto of zpls) {
         const graficosDG = extrairGraficosDG(zplTexto);
-        totalGraficosDG += Object.keys(graficosDG).length;
+        Object.values(graficosDG).forEach(g => {
+          if (g && !infoGraficos.some(item => item.larguraPx === g.larguraPx && item.alturaLinhas === g.alturaLinhas)) {
+            infoGraficos.push(g);
+          }
+        });
         const blocos = extrairBlocosZPL(zplTexto);
         for (const bloco of blocos) {
           const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG, incluirCabecalho, textoHeader);
@@ -1194,7 +1196,10 @@
 
     const pdfBytes = await docSaida.save();
     baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
-    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em PDF (gráficos ~DG detetados: ${totalGraficosDG}).`);
+    const resumoDG = infoGraficos.length
+      ? infoGraficos.map(g => `${g.larguraPx}x${g.alturaLinhas}px (${g.totalBytes}B)`).join(', ')
+      : 'nenhum ~DG detetado';
+    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em PDF | Gráficos ~DG: ${resumoDG}.`);
   }
 
   function baixarBlob(blob, filename) {
