@@ -23,6 +23,7 @@
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --success: #059669;
+      --danger: #dc2626;
       --border: #e2e8f0;
       --radius: 12px;
     }
@@ -116,6 +117,18 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+    input.doc-valid { border-color: var(--success); }
+    input.doc-invalid { border-color: var(--danger); background: #fef2f2; }
+
+    .doc-feedback {
+      display: block;
+      font-size: 0.75rem;
+      margin-top: 3px;
+      min-height: 16px;
+      color: var(--muted);
+    }
+    .doc-feedback.valid { color: var(--success); font-weight: 600; }
+    .doc-feedback.invalid { color: var(--danger); font-weight: 600; }
 
     .switch-box {
       display: flex;
@@ -383,7 +396,15 @@
           <div class="grid-2" style="margin-bottom:8px;">
             <div>
               <label>CPF / CNPJ</label>
-              <input type="text" id="rem-doc" placeholder="000.000.000-00" oninput="atualizarPreviewCorreios()" />
+              <input
+                type="text"
+                id="rem-doc"
+                placeholder="000.000.000-00"
+                maxlength="18"
+                oninput="aoDigitarDocumento('rem')"
+                onblur="validarDocumentoCampo('rem')"
+              />
+              <span id="rem-doc-feedback" class="doc-feedback"></span>
             </div>
             <div>
               <label>CEP (busca automática)</label>
@@ -420,7 +441,15 @@
           <div class="grid-2" style="margin-bottom:8px;">
             <div>
               <label>CPF / CNPJ (opcional)</label>
-              <input type="text" id="dest-doc" placeholder="000.000.000-00" oninput="atualizarPreviewCorreios()" />
+              <input
+                type="text"
+                id="dest-doc"
+                placeholder="000.000.000-00"
+                maxlength="18"
+                oninput="aoDigitarDocumento('dest')"
+                onblur="validarDocumentoCampo('dest')"
+              />
+              <span id="dest-doc-feedback" class="doc-feedback"></span>
             </div>
             <div>
               <label>CEP (busca automática)</label>
@@ -555,6 +584,114 @@
   function toggleHeaderFields(prefix) {
     const checked = document.getElementById(prefix + '-show-header').checked;
     document.getElementById(prefix + '-header-fields').style.display = checked ? 'grid' : 'none';
+  }
+
+  // --- FORMATAÇÃO E VALIDAÇÃO DE CPF / CNPJ ---
+  function formatarDocumento(valor) {
+    const digits = String(valor || '').replace(/\D/g, '').slice(0, 14);
+    if (digits.length <= 11) {
+      return digits
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    }
+    return digits
+      .replace(/^(\d{2})(\d)/, '$1.$2')
+      .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1/$2')
+      .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+  }
+
+  function validarCPF(cpf) {
+    const digits = String(cpf || '').replace(/\D/g, '');
+    if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+
+    let soma = 0;
+    for (let i = 0; i < 9; i++) soma += Number(digits[i]) * (10 - i);
+    let resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== Number(digits[9])) return false;
+
+    soma = 0;
+    for (let i = 0; i < 10; i++) soma += Number(digits[i]) * (11 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    return resto === Number(digits[10]);
+  }
+
+  function validarCNPJ(cnpj) {
+    const digits = String(cnpj || '').replace(/\D/g, '');
+    if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
+
+    const calcDigito = (base, pesos) => {
+      let soma = 0;
+      for (let i = 0; i < pesos.length; i++) soma += Number(base[i]) * pesos[i];
+      const mod = soma % 11;
+      return mod < 2 ? 0 : 11 - mod;
+    };
+
+    const pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const d1 = calcDigito(digits, pesos1);
+    const d2 = calcDigito(digits, pesos2);
+    return d1 === Number(digits[12]) && d2 === Number(digits[13]);
+  }
+
+  function aoDigitarDocumento(prefix) {
+    const input = document.getElementById(prefix + '-doc');
+    input.value = formatarDocumento(input.value);
+    const digits = input.value.replace(/\D/g, '');
+    const feedback = document.getElementById(prefix + '-doc-feedback');
+
+    if (!digits.length) {
+      input.classList.remove('doc-valid', 'doc-invalid');
+      feedback.textContent = '';
+      feedback.className = 'doc-feedback';
+    } else if (digits.length === 11 && validarCPF(digits)) {
+      input.classList.remove('doc-invalid');
+      input.classList.add('doc-valid');
+      feedback.textContent = 'CPF válido';
+      feedback.className = 'doc-feedback valid';
+    } else if (digits.length === 14 && validarCNPJ(digits)) {
+      input.classList.remove('doc-invalid');
+      input.classList.add('doc-valid');
+      feedback.textContent = 'CNPJ válido';
+      feedback.className = 'doc-feedback valid';
+    } else if (digits.length < 11) {
+      input.classList.remove('doc-valid', 'doc-invalid');
+      feedback.textContent = 'Digite os 11 dígitos do CPF ou 14 do CNPJ';
+      feedback.className = 'doc-feedback';
+    }
+
+    atualizarPreviewCorreios();
+  }
+
+  function validarDocumentoCampo(prefix) {
+    const input = document.getElementById(prefix + '-doc');
+    const feedback = document.getElementById(prefix + '-doc-feedback');
+    const digits = input.value.replace(/\D/g, '');
+
+    if (!digits.length) {
+      input.classList.remove('doc-valid', 'doc-invalid');
+      feedback.textContent = '';
+      feedback.className = 'doc-feedback';
+      return;
+    }
+
+    const ehValido = digits.length <= 11 ? validarCPF(digits) : validarCNPJ(digits);
+    const rotulo = digits.length <= 11 ? 'CPF' : 'CNPJ';
+
+    if (ehValido) {
+      input.classList.remove('doc-invalid');
+      input.classList.add('doc-valid');
+      feedback.textContent = `${rotulo} válido`;
+      feedback.className = 'doc-feedback valid';
+    } else {
+      input.classList.remove('doc-valid');
+      input.classList.add('doc-invalid');
+      feedback.textContent = `${rotulo} inválido — confira os dígitos`;
+      feedback.className = 'doc-feedback invalid';
+    }
   }
 
   // --- UPLOAD & DRAG AND DROP MARKETPLACES ---
