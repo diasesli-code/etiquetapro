@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (compactado e expandido), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm, ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Colapsa os espaços em branco verticais entre blocos e expande mais nas laterais em 10×15 cm, ignorando a folha de controle do Mercado Livre.</p>
+        <p class="sub">Mantém uma linha pontilhada limpa na tesoura, sobe o bloco com "Envio", compacta espaços e expande nas laterais em 10×15 cm.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Espaços colapsados)</span>
+          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Linha da tesoura limpa)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -1479,25 +1479,25 @@
       doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, 100, 150, 'F');
 
-      let yTop = 0.3;
+      let yTop = 0.2;
       if (incluirCabecalho && item.headerText) {
         doc.setFillColor(248, 250, 252);
-        doc.rect(0.5, 0.5, 99.0, 7.5, 'F');
+        doc.rect(0.4, 0.4, 99.2, 7.5, 'F');
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.35);
-        doc.rect(0.5, 0.5, 99.0, 7.5, 'S');
+        doc.rect(0.4, 0.4, 99.2, 7.5, 'S');
         doc.setTextColor(0, 0, 0);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
         const linhasHdr = doc.splitTextToSize(item.headerText, 96).slice(0, 2);
-        doc.text(linhasHdr, 2.0, 3.5);
-        yTop = 8.6;
+        doc.text(linhasHdr, 1.8, 3.4);
+        yTop = 8.4;
       }
 
       if (item.dataUrl) {
-        const marginX = 0.3;
+        const marginX = 0.2;
         const availW = 100 - marginX * 2;
-        const availH = 150 - yTop - 0.3;
+        const availH = 150 - yTop - 0.2;
         const props = doc.getImageProperties(item.dataUrl);
         const scale = Math.min(availW / props.width, availH / props.height);
         const dW = props.width * scale;
@@ -1515,7 +1515,7 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Aparar bordas laterais e colapsar espaços em branco verticais (onde entram as tarjas pretas)
+  // Deixa apenas 1 linha pontilhada onde fica a tesoura, sobe o bloco com "Envio" e compacta espaços
   function compactarEspacosCanvas(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
@@ -1553,6 +1553,15 @@
       return false;
     };
 
+    // Detecta linhas horizontais contínuas de 1 a 3px que duplicam borda junto à linha da tesoura
+    const linhaEhBordaDupla = (y) => {
+      let escuros = 0;
+      for (let x = minX; x <= maxX; x++) {
+        if (ehEscuro(x, y)) escuros++;
+      }
+      return escuros > trimmedW * 0.65;
+    };
+
     const segmentos = [];
     let atualTemConteudo = linhaTemConteudoReal(0);
     let inicio = 0;
@@ -1567,19 +1576,28 @@
     }
     segmentos.push({ temConteudo: atualTemConteudo, y1: inicio, y2: h - 1 });
 
-    // Colapsa espaços entre blocos para no máximo 2px de respiro
-    const maxGapInterno = 2;
+    // Remove bordas sólidas finas logo abaixo de um segmento curto (linha da tesoura)
+    const segmentosFiltrados = segmentos.filter((seg, idx) => {
+      const segH = seg.y2 - seg.y1 + 1;
+      if (seg.temConteudo && segH <= 3 && linhaEhBordaDupla(seg.y1)) {
+        const prev = segmentos[idx - 1];
+        if (prev && (prev.y2 - prev.y1 + 1) <= 12) return false;
+      }
+      return true;
+    });
+
+    const maxGapInterno = 1;
     const partes = [];
     let alturaFinal = 0;
 
-    for (let i = 0; i < segmentos.length; i++) {
-      const seg = segmentos[i];
+    for (let i = 0; i < segmentosFiltrados.length; i++) {
+      const seg = segmentosFiltrados[i];
       const segH = seg.y2 - seg.y1 + 1;
       if (seg.temConteudo) {
         partes.push({ sy: seg.y1, sh: segH, dy: alturaFinal, dh: segH });
         alturaFinal += segH;
       } else {
-        const ehExtremidade = (i === 0 || i === segmentos.length - 1);
+        const ehExtremidade = (i === 0 || i === segmentosFiltrados.length - 1);
         if (!ehExtremidade) {
           const dh = Math.min(segH, maxGapInterno);
           partes.push({ sy: seg.y1, sh: segH, dy: alturaFinal, dh });
@@ -1753,15 +1771,14 @@
           doc.setFillColor(255, 255, 255);
           doc.rect(0, 0, 100, 150, 'F');
 
-          // Expande mais nas laterais (margem de 0.3mm) e aproveita a altura compactada
-          const marginX = 0.3;
-          const marginY = 0.5;
+          const marginX = 0.2;
+          const marginY = 0.3;
           const availW = 100 - marginX * 2;
           const availH = 150 - marginY * 2;
 
           const scaleX = availW / finalC.width;
           const scaleY = availH / finalC.height;
-          const scale = Math.min(scaleX * 1.12, scaleY);
+          const scale = Math.min(scaleX * 1.15, scaleY);
 
           const dW = Math.min(availW, finalC.width * scale);
           const dH = Math.min(availH, finalC.height * scale);
