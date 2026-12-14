@@ -1,0 +1,13 @@
+{
+  "name": "etiquetapro-jaraguahub",
+  "version": "1.0.0",
+  "description": "Gerador de Etiquetas de Envio, Declaração de Conteúdo e Conversor ZPL/PDF 10x15 - Jaraguá Hub",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mercadopago": "^2.0.15"
+  }
+}
