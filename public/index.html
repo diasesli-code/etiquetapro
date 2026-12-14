@@ -729,28 +729,89 @@
   }
 
   function pareceConteudoZPL(texto) {
-    return /\^XA[\s\S]*?\^XZ/i.test(String(texto || ''));
+    return /(~DG|\^XA)/i.test(String(texto || ''));
   }
 
-  // Injeta cabeçalho ZPL nativo no topo de cada bloco ^XA ... ^XZ
+  // Extrai gráficos ~DG (ex.: ~DGR:DEMO.GRF,totalBytes,rowBytes,hexData) de todo o texto ZPL
+  function extrairGraficosDG(zplCompleto) {
+    const graficos = {};
+    const texto = String(zplCompleto || '');
+    const dgRegex = /~DG([A-Z0-9._:-]+),(\d+),(\d+),([0-9A-Fa-f:\s\r\n,]+)/gi;
+    let m;
+
+    while ((m = dgRegex.exec(texto)) !== null) {
+      const nomeRaw = m[1].toUpperCase();
+      const nomeCurto = nomeRaw.split(':').pop();
+      const totalBytes = Number(m[2]) || 0;
+      const rowBytes = Number(m[3]) || 1;
+      const hexLimpo = m[4].replace(/[^0-9A-Fa-f]/g, '');
+
+      const alturaLinhas = Math.max(1, Math.round(totalBytes / rowBytes));
+      const larguraPx = rowBytes * 8;
+
+      const graphicCanvas = document.createElement('canvas');
+      graphicCanvas.width = larguraPx;
+      graphicCanvas.height = alturaLinhas;
+      const gCtx = graphicCanvas.getContext('2d');
+      const imgData = gCtx.createImageData(larguraPx, alturaLinhas);
+      const data = imgData.data;
+
+      let hexIdx = 0;
+      for (let y = 0; y < alturaLinhas; y++) {
+        for (let b = 0; b < rowBytes; b++) {
+          const byteHex = hexLimpo.slice(hexIdx, hexIdx + 2);
+          hexIdx += 2;
+          const byteVal = byteHex.length === 2 ? parseInt(byteHex, 16) : 0;
+
+          for (let bit = 0; bit < 8; bit++) {
+            const ativo = ((byteVal >> (7 - bit)) & 1) === 1;
+            const x = b * 8 + bit;
+            const idx = (y * larguraPx + x) * 4;
+            if (ativo) {
+              data[idx] = 0;
+              data[idx + 1] = 0;
+              data[idx + 2] = 0;
+              data[idx + 3] = 255;
+            } else {
+              data[idx] = 255;
+              data[idx + 1] = 255;
+              data[idx + 2] = 255;
+              data[idx + 3] = 0;
+            }
+          }
+        }
+      }
+
+      gCtx.putImageData(imgData, 0, 0);
+      graficos[nomeRaw] = graphicCanvas;
+      graficos[nomeCurto] = graphicCanvas;
+    }
+
+    return graficos;
+  }
+
+  // Injeta cabeçalho ZPL nativo no topo de cada bloco de impressão ^XA ... ^XZ (ignora blocos ^IDR)
   function processarBlocoZPL(zplTexto, incluirCabecalho, prodNome, prodQtd) {
     if (!incluirCabecalho) return zplTexto;
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 58);
 
-    return zplTexto.replace(/\^XA/gi, () => {
-      return `^XA\n^FO15,12^GB780,38,2^FS\n^FO25,20^A0N,24,24^FD${textoHeader}^FS`;
+    return zplTexto.replace(/\^XA([\s\S]*?)\^XZ/gi, (full, miolo) => {
+      if (/^\s*\^IDR:/i.test(miolo.trim())) return full;
+      return `^XA\n^FO15,12^GB780,38,2^FS\n^FO25,20^A0N,24,24^FD${textoHeader}^FS${miolo}\n^XZ`;
     });
   }
 
-  // Extrai blocos individuais ^XA ... ^XZ de um texto ZPL
+  // Extrai apenas blocos ^XA ... ^XZ que geram impressão (ignora ^IDR)
   function extrairBlocosZPL(zplTexto) {
-    const matches = String(zplTexto || '').match(/\^XA[\s\S]*?\^XZ/gi);
-    if (matches && matches.length) return matches;
-    return zplTexto && zplTexto.trim() ? [zplTexto] : [];
+    const matches = String(zplTexto || '').match(/\^XA[\s\S]*?\^XZ/gi) || [];
+    return matches.filter(bloco => {
+      const miolo = bloco.replace(/^\^XA/i, '').replace(/\^XZ$/i, '').trim();
+      return miolo.length > 0 && !/^\^IDR:/i.test(miolo);
+    });
   }
 
-  // Renderiza um bloco ZPL em PNG (10x15 cm em alta definição) via Canvas
-  function renderizarZPLParaPngDataUrl(blocoZpl, incluirCabecalho, textoHeader) {
+  // Renderiza um bloco ZPL (incluindo gráficos ~DG / ^XG da Shopee) em PNG 10x15 cm via Canvas
+  function renderizarZPLParaPngDataUrl(blocoZpl, graficosDG, incluirCabecalho, textoHeader) {
     const canvas = document.createElement('canvas');
     // Proporção 100mm x 150mm (2:3) em alta resolução (600 x 900 px)
     canvas.width = 600;
@@ -760,29 +821,57 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Escala aproximada de 203 DPI (~8 dots/mm) para canvas 100x150mm (~6 px/mm)
-    const scaleX = canvas.width / 812;
-    const scaleY = canvas.height / 1218;
-
-    let yCursor = 24;
+    let yCursor = 12;
     if (incluirCabecalho && textoHeader) {
       ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(16, 14, canvas.width - 32, 42);
+      ctx.fillRect(14, 12, canvas.width - 28, 38);
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
-      ctx.strokeRect(16, 14, canvas.width - 32, 42);
+      ctx.strokeRect(14, 12, canvas.width - 28, 38);
 
       ctx.fillStyle = '#000000';
-      ctx.font = 'bold 17px Arial, sans-serif';
-      ctx.fillText(textoHeader, 24, 41, canvas.width - 48);
-      yCursor = 70;
+      ctx.font = 'bold 16px Arial, sans-serif';
+      ctx.fillText(textoHeader, 22, 37, canvas.width - 44);
+      yCursor = 56;
     }
 
-    // Extrai comandos ^FOx,y e ^FDtexto^FS para desenhar legível na visualização/PDF
+    const areaAltura = canvas.height - yCursor - 10;
+    const areaLargura = canvas.width - 20;
+
+    // Verifica se há comando ^XG (gráfico bitmap gravado via ~DG)
+    const xgMatch = blocoZpl.match(/\^FO(\d+),(\d+)[\s\S]*?\^XG([A-Z0-9._:-]+),(\d+),(\d+)/i) ||
+                    blocoZpl.match(/\^XG([A-Z0-9._:-]+),(\d+),(\d+)/i);
+
+    let desenhouAlgo = false;
+
+    if (xgMatch) {
+      const temFo = xgMatch.length === 6;
+      const nomeGraf = (temFo ? xgMatch[3] : xgMatch[1]).toUpperCase();
+      const nomeCurto = nomeGraf.split(':').pop();
+      const mx = Number(temFo ? xgMatch[4] : xgMatch[2]) || 1;
+      const my = Number(temFo ? xgMatch[5] : xgMatch[3]) || 1;
+      const gCanvas = graficosDG[nomeGraf] || graficosDG[nomeCurto];
+
+      if (gCanvas) {
+        const wScaled = gCanvas.width * mx;
+        const hScaled = gCanvas.height * my;
+        const fitScale = Math.min(areaLargura / wScaled, areaAltura / hScaled, 1.5);
+        const drawW = wScaled * fitScale;
+        const drawH = hScaled * fitScale;
+        const drawX = 10 + (areaLargura - drawW) / 2;
+        const drawY = yCursor;
+
+        ctx.drawImage(gCanvas, drawX, drawY, drawW, drawH);
+        desenhouAlgo = true;
+      }
+    }
+
+    // Também desenha eventuais campos de texto ^FD ... ^FS presentes no bloco
+    const scaleX = canvas.width / 812;
+    const scaleY = canvas.height / 1218;
     const lines = blocoZpl.split(/\r?\n/).join('');
     const cmdRegex = /\^FO(\d+),(\d+)[\s\S]*?\^FD([\s\S]*?)\^FS/gi;
     let match;
-    const elementos = [];
 
     while ((match = cmdRegex.exec(lines)) !== null) {
       const rawX = Number(match[1]) || 0;
@@ -790,38 +879,30 @@
       const txt = (match[3] || '').replace(/\^[\s\S]*$/, '').trim();
       if (!txt) continue;
 
-      // Tenta capturar altura de fonte ^A0N,h,w logo antes do ^FD
       const trechoAnterior = lines.slice(Math.max(0, match.index - 40), match.index);
       const fontMatch = trechoAnterior.match(/\^A[A-Z0-9]*[NRI],(\d+)/i);
       const fontSize = fontMatch ? Math.max(12, Math.min(34, Math.round(Number(fontMatch[1]) * scaleY * 0.85))) : 16;
 
-      elementos.push({
-        x: Math.max(16, Math.min(canvas.width - 20, rawX * scaleX)),
-        y: Math.max(yCursor + 12, Math.min(canvas.height - 20, rawY * scaleY + yCursor * 0.5)),
+      ctx.fillStyle = '#000000';
+      ctx.font = `bold ${fontSize}px monospace, Arial, sans-serif`;
+      ctx.fillText(
         txt,
-        fontSize
-      });
+        Math.max(16, Math.min(canvas.width - 20, rawX * scaleX)),
+        Math.max(yCursor + 14, Math.min(canvas.height - 20, rawY * scaleY + yCursor * 0.5)),
+        canvas.width - 32
+      );
+      desenhouAlgo = true;
     }
 
-    if (elementos.length > 0) {
-      ctx.fillStyle = '#000000';
-      for (const el of elementos) {
-        ctx.font = `bold ${el.fontSize}px monospace, Arial, sans-serif`;
-        ctx.fillText(el.txt, el.x, el.y, canvas.width - el.x - 16);
-      }
-    } else {
-      // Fallback caso o ZPL use comandos gráficos/binários sem ^FD
+    if (!desenhouAlgo) {
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
-      ctx.strokeRect(20, yCursor, canvas.width - 40, canvas.height - yCursor - 24);
+      ctx.strokeRect(20, yCursor, canvas.width - 40, areaAltura);
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 18px Arial, sans-serif';
-      ctx.fillText('ETIQUETA ZPL CONVERTIDA', 36, yCursor + 36);
-      ctx.font = '14px monospace';
-      const limpo = blocoZpl.replace(/\s+/g, ' ').slice(0, 180);
-      ctx.fillText(limpo.slice(0, 56), 36, yCursor + 72);
-      ctx.fillText(limpo.slice(56, 112), 36, yCursor + 96);
-      ctx.fillText(limpo.slice(112, 168), 36, yCursor + 120);
+      ctx.fillText('ETIQUETA ZPL DETECTADA', 36, yCursor + 36);
+      ctx.font = '13px monospace';
+      ctx.fillText('Formato gráfico/comando sem imagem decodificada.', 36, yCursor + 66);
     }
 
     return canvas.toDataURL('image/png');
@@ -842,7 +923,6 @@
           const entryName = entry.name || '';
           const lower = entryName.toLowerCase();
 
-          // Ignora arquivos ocultos / metadados de sistema
           if (
             entryName.includes('__MACOSX') ||
             entryName.split('/').pop().startsWith('._') ||
@@ -909,23 +989,22 @@
         .map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd))
         .join('\n');
 
-      const qtdEtiquetas = (zplFinal.match(/\^XA/gi) || []).length;
+      const qtdEtiquetas = zpls.reduce((acc, z) => acc + extrairBlocosZPL(z).length, 0);
       baixarBlob(
         new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }),
         'etiquetas-atualizadas.zpl'
       );
       mostrarStatusMkt(
-        `Sucesso! ${zpls.length} arquivo(s) ZPL/TXT processado(s) (${qtdEtiquetas} etiqueta(s) encontrada(s)) e baixado em .zpl.`
+        `Sucesso! ${qtdEtiquetas} etiqueta(s) ZPL processada(s) e baixada(s) em .zpl.`
       );
       return;
     }
 
-    // Saída PDF (10x15 ou A4) — suporta PDFs E blocos ZPL renderizados em PNG
+    // Saída PDF (10x15 ou A4) — suporta PDFs E gráficos ZPL (~DG + ^XG)
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const docSaida = await PDFDocument.create();
     const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
 
-    // Pontos PDF: 100mm x 150mm = 283.46 x 425.20 pt
     const W10 = 283.46;
     const H15 = 425.20;
     const paginas10x15 = [];
@@ -934,16 +1013,17 @@
     // 1) Converte blocos ZPL em páginas 10x15
     if (layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
       for (const zplTexto of zpls) {
+        const graficosDG = extrairGraficosDG(zplTexto);
         const blocos = extrairBlocosZPL(zplTexto);
         for (const bloco of blocos) {
-          const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, incluirCabecalho, textoHeader);
+          const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG, incluirCabecalho, textoHeader);
           const pngImage = await docSaida.embedPng(pngDataUrl);
           paginas10x15.push({ pngImage, isZplPng: true });
         }
       }
     }
 
-    // 2) Processa PDFs de entrada (se layoutEntrada não for exclusivo de ZPL/TXT)
+    // 2) Processa PDFs de entrada
     if (layoutEntrada !== 'zpl-txt') {
       for (const buf of pdfBuffers) {
         const srcDoc = await PDFDocument.load(buf);
@@ -962,7 +1042,6 @@
             const [bot] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: 0, right: width, top: height / 2 }]);
             paginas10x15.push({ embedded: top }, { embedded: bot });
           } else {
-            // A4 grade 2x2 (padrão Shopee / Magalu / Amazon / TikTok)
             const boxes = [
               { left: 0, bottom: height / 2, right: width / 2, top: height },
               { left: width / 2, bottom: height / 2, right: width, top: height },
@@ -987,7 +1066,6 @@
       for (const item of paginas10x15) {
         const page = docSaida.addPage([W10, H15]);
         if (item.isZplPng) {
-          // O cabeçalho já foi desenhado no topo do canvas PNG quando incluirCabecalho=true
           page.drawImage(item.pngImage, {
             x: 0,
             y: 0,
@@ -1009,7 +1087,6 @@
         }
       }
     } else {
-      // Agrupar 4 etiquetas 10x15 por página A4 (595.28 x 841.89 pt)
       const WA4 = 595.28;
       const HA4 = 841.89;
       for (let i = 0; i < paginas10x15.length; i += 4) {
