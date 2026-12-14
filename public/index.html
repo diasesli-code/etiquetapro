@@ -413,7 +413,7 @@
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.PDF A4 (Grade 2×2 ou 2 por folha)</span>
           <span class="badge">.PDF 10×15 cm</span>
-          <span class="badge">.ZPL / .TXT (~DG, ^XG, ^FD, ^IDR)</span>
+          <span class="badge">.ZPL / .TXT (Código nativo Shopee)</span>
           <span class="badge">.ZIP (Lote misto)</span>
         </div>
 
@@ -421,7 +421,7 @@
           <div class="switch-box">
             <div>
               <strong>Cabeçalho de Produto</strong>
-              <small>Faixa superior/resumo</small>
+              <small>Apenas PDF e Correios (ZPL sem cabeçalho)</small>
             </div>
             <input type="checkbox" id="mkt-show-header" checked onchange="toggleHeaderFields('mkt')" />
           </div>
@@ -450,7 +450,7 @@
 
         <div id="mkt-header-fields" class="grid-2" style="margin-bottom: 14px;">
           <div>
-            <label for="mkt-prod-nome">Identificação do Produto / SKU (para PDF/ZPL sem checklist)</label>
+            <label for="mkt-prod-nome">Identificação do Produto / SKU (para PDF sem checklist)</label>
             <input type="text" id="mkt-prod-nome" placeholder="Ex.: Kit Varal de Luzes 20m 110V" />
           </div>
           <div>
@@ -465,7 +465,7 @@
             <select id="mkt-layout-entrada">
               <option value="auto">Automático (Checklist Shopee, ZPL, ZIP, 10×15 ou A4)</option>
               <option value="shopee-checklist">PDF Shopee com Checklist (recorte + extração de itens/kits)</option>
-              <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL</option>
+              <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL (sem cabeçalho)</option>
               <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2×2)</option>
               <option value="a4-2">PDF A4 com 2 etiquetas por folha (superior/inferior)</option>
               <option value="10x15">PDF já em 10×15 cm</option>
@@ -484,7 +484,7 @@
             <select id="mkt-formato-saida">
               <option value="pdf-10x15">PDF Térmica 10×15 cm (1 etiqueta por página)</option>
               <option value="pdf-a4-4">PDF Folha A4 (4 etiquetas por página)</option>
-              <option value="zpl">Arquivo ZPL / TXT atualizado</option>
+              <option value="zpl">Arquivo ZPL / TXT original Shopee (sem cabeçalho)</option>
             </select>
           </div>
         </div>
@@ -1107,59 +1107,18 @@
       const totalUnits = hasKit ? q * item.kitSize : q;
       const unitLabel = item.isLamp ? 'LÂMP.' : 'UNID.';
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 600;
-      canvas.height = 900;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const metaParts = [];
+      if (showVar && item.variation) metaParts.push(`Var: ${item.variation}`);
+      if (showSku && item.sku) metaParts.push(`SKU: ${item.sku}`);
 
-      let yImg = 10;
-      if (showHeader) {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(14, 10, 572, 118);
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(14, 10, 572, 118);
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(14, 10, 118, 118);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 14px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('QTD', 73, 34);
-        ctx.font = 'bold 34px Arial, sans-serif';
-        ctx.fillText(String(q), 73, 74);
-        ctx.font = 'bold 13px Arial, sans-serif';
-        ctx.fillText(hasKit ? `${kitLabel} (${totalUnits})` : unitLabel, 73, 106);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold 18px Arial, sans-serif';
-        const titulo = hasKit ? `[${kitLabel}] ${item.product}` : item.product;
-        ctx.fillText(titulo.slice(0, 44), 144, 38, 430);
-        if (titulo.length > 44) ctx.fillText(titulo.slice(44, 88), 144, 60, 430);
-
-        ctx.font = 'bold 14px Arial, sans-serif';
-        const metaParts = [];
-        if (showVar && item.variation) metaParts.push(`Var: ${item.variation}`);
-        if (showSku && item.sku) metaParts.push(`SKU: ${item.sku}`);
-        if (metaParts.length) ctx.fillText(metaParts.join(' | ').slice(0, 58), 144, 96, 430);
-
-        yImg = 136;
-      }
-
-      if (croppedUrl) {
-        const img = new Image();
-        img.src = croppedUrl;
-      }
       return {
         dataUrl: croppedUrl,
-        headerText: hasKit ? `[${kitLabel}] ${item.product} | QTD ${q} (${totalUnits} ${unitLabel})` : `${item.product} | QTD ${q}`,
-        orderId: item.orderId || `Pág ${item.pageNum} ${item.sideLabel}`,
-        canvas,
-        yImg
+        headerText: showHeader
+          ? (hasKit
+              ? `[${kitLabel}] ${item.product} | QTD ${q} (${totalUnits} ${unitLabel})${metaParts.length ? ' · ' + metaParts.join(' · ') : ''}`
+              : `${item.product} | QTD ${q}${metaParts.length ? ' · ' + metaParts.join(' · ') : ''}`)
+          : '',
+        orderId: item.orderId || `Pág ${item.pageNum} ${item.sideLabel}`
       };
     });
 
@@ -1243,7 +1202,7 @@
     gerarHtmlImpressaoMkt(previasMktAtuais);
   }
 
-  // --- ZPL (~DG / ^XG / ^FD / ^IDR) ---
+  // --- ZPL (~DG / ^XG / ^FD / ^IDR) SEM CABEÇALHO EXTRA ---
   function pareceConteudoZPL(texto) {
     return /(~DG|\^XA)/i.test(String(texto || ''));
   }
@@ -1365,13 +1324,9 @@
     return graficos;
   }
 
-  function processarBlocoZPL(zplTexto, incluirCabecalho, prodNome, prodQtd) {
-    if (!incluirCabecalho) return zplTexto;
-    const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 58);
-    return zplTexto.replace(/\^XA([\s\S]*?)\^XZ/gi, (full, miolo) => {
-      if (/^\s*\^IDR:/i.test(miolo.trim())) return full;
-      return `^XA\n^FO15,12^GB780,38,2^FS\n^FO25,20^A0N,24,24^FD${textoHeader}^FS${miolo}\n^XZ`;
-    });
+  // Retorna o ZPL original da Shopee sem injetar cabeçalho extra
+  function processarBlocoZPL(zplTexto) {
+    return String(zplTexto || '');
   }
 
   function extrairBlocosZPL(zplTexto) {
@@ -1382,7 +1337,8 @@
     });
   }
 
-  function renderizarZPLParaPngDataUrl(blocoZpl, graficosDG, incluirCabecalho, textoHeader) {
+  // Renderiza o bloco ZPL puro, sem cabeçalho extra
+  function renderizarZPLParaPngDataUrl(blocoZpl, graficosDG) {
     const canvas = document.createElement('canvas');
     canvas.width = 600;
     canvas.height = 900;
@@ -1391,20 +1347,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    let yCursor = 12;
-    if (incluirCabecalho && textoHeader) {
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(14, 12, canvas.width - 28, 38);
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(14, 12, canvas.width - 28, 38);
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 16px Arial, sans-serif';
-      ctx.fillText(textoHeader, 22, 37, canvas.width - 44);
-      yCursor = 56;
-    }
-
-    const areaH = canvas.height - yCursor - 10;
+    const areaH = canvas.height - 20;
     const areaW = canvas.width - 20;
     const xgMatch = blocoZpl.match(/\^FO(\d+),(\d+)[\s\S]*?\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i) ||
                     blocoZpl.match(/\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
@@ -1423,7 +1366,7 @@
         const scale = Math.min(areaW / wS, areaH / hS);
         const dW = Math.max(10, Math.round(wS * scale));
         const dH = Math.max(10, Math.round(hS * scale));
-        ctx.drawImage(entry.canvas, Math.round(10 + (areaW - dW) / 2), Math.round(yCursor), dW, dH);
+        ctx.drawImage(entry.canvas, Math.round(10 + (areaW - dW) / 2), Math.round(10 + (areaH - dH) / 2), dW, dH);
         desenhou = true;
       }
     }
@@ -1436,17 +1379,17 @@
       if (!txt) continue;
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 16px monospace, Arial, sans-serif';
-      ctx.fillText(txt, Math.max(16, Math.min(canvas.width - 20, Number(m[1]) * (600 / 812))), Math.max(yCursor + 14, Math.min(canvas.height - 20, Number(m[2]) * (900 / 1218) + yCursor * 0.5)), canvas.width - 32);
+      ctx.fillText(txt, Math.max(16, Math.min(canvas.width - 20, Number(m[1]) * (600 / 812))), Math.max(20, Math.min(canvas.height - 20, Number(m[2]) * (900 / 1218))), canvas.width - 32);
       desenhou = true;
     }
 
     if (!desenhou) {
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
-      ctx.strokeRect(20, yCursor, canvas.width - 40, areaH);
+      ctx.strokeRect(20, 20, canvas.width - 40, areaH);
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 18px Arial, sans-serif';
-      ctx.fillText('ETIQUETA ZPL DETECTADA', 36, yCursor + 36);
+      ctx.fillText('ETIQUETA ZPL DETECTADA', 36, 56);
     }
     return canvas.toDataURL('image/png');
   }
@@ -1500,9 +1443,7 @@
           <span>${escapeHtml(item.orderId || '')}</span>
         </div>
         <img src="${item.dataUrl}" alt="Etiqueta ${idx + 1}" />
-        <div style="font-size:0.74rem; color:#475569; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-          ${escapeHtml(item.headerText || '')}
-        </div>
+        ${item.headerText ? `<div style="font-size:0.74rem; color:#475569; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.headerText)}</div>` : ''}
       </div>
     `).join('');
   }
@@ -1511,9 +1452,7 @@
     const printEl = document.getElementById('printContainer');
     printEl.innerHTML = lista.map(item => `
       <div class="print-page">
-        <div style="border:1.5px solid #000; padding:1.5mm 2.5mm; font-weight:800; font-size:8pt; margin-bottom:1.5mm; background:#f8fafc;">
-          ${escapeHtml(item.headerText || '')}
-        </div>
+        ${item.headerText ? `<div style="border:1.5px solid #000; padding:1.5mm 2.5mm; font-weight:800; font-size:8pt; margin-bottom:1.5mm; background:#f8fafc;">${escapeHtml(item.headerText)}</div>` : ''}
         <div style="flex:1 1 auto; display:flex; align-items:center; justify-content:center; overflow:hidden;">
           <img src="${item.dataUrl}" style="width:100%; height:100%; object-fit:contain; display:block;" />
         </div>
@@ -1589,17 +1528,17 @@
     const { zpls, pdfBuffers } = await extrairArquivosDeEntrada(arquivosSelecionados);
     setProgressoMkt(35, true);
 
-    // Saída ZPL
-    if (formatoSaida === 'zpl') {
+    // Saída ZPL: retorna o código original da Shopee sem cabeçalho extra
+    if (formatoSaida === 'zpl' || (zpls.length > 0 && pdfBuffers.length === 0 && layoutEntrada === 'zpl-txt')) {
       if (!zpls.length) {
         mostrarStatusMkt('Nenhum conteúdo ZPL/TXT encontrado para exportar em .zpl.');
         setProgressoMkt(0, false);
         return;
       }
-      const zplFinal = zpls.map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd)).join('\n');
-      baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-atualizadas.zpl');
+      const zplFinal = zpls.map(z => processarBlocoZPL(z)).join('\n');
+      baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-shopee-zpl.zpl');
       setProgressoMkt(100, false);
-      mostrarStatusMkt(`Concluído! Arquivo .zpl gerado com ${zpls.length} bloco(s) de entrada.`);
+      mostrarStatusMkt(`Concluído! Arquivo .zpl exportado sem cabeçalho extra (${zpls.length} arquivo(s) processado(s)).`);
       return;
     }
 
@@ -1624,7 +1563,7 @@
       }
     }
 
-    // Fluxo geral: ZPL (~DG / ^XG) + PDFs (10x15, A4 2x2, A4 2-up) via pdf-lib
+    // Fluxo geral: ZPL (~DG / ^XG, sem cabeçalho) + PDFs (10x15, A4 2x2, A4 2-up) via pdf-lib
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const docSaida = await PDFDocument.create();
     const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
@@ -1632,7 +1571,7 @@
     const W10 = 283.46;
     const H15 = 425.20;
     const paginas10x15 = [];
-    const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
+    const textoHeaderPdf = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
     let infoGraficos = [];
 
     if (layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
@@ -1643,10 +1582,10 @@
         });
         const blocos = extrairBlocosZPL(zplTexto);
         for (const bloco of blocos) {
-          const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG, incluirCabecalho, textoHeader);
+          const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG);
           const pngImage = await docSaida.embedPng(pngDataUrl);
           paginas10x15.push({ pngImage, isZplPng: true });
-          previasMktAtuais.push({ dataUrl: pngDataUrl, headerText: textoHeader, orderId: 'ZPL' });
+          previasMktAtuais.push({ dataUrl: pngDataUrl, headerText: '', orderId: 'ZPL' });
         }
       }
     }
@@ -1701,7 +1640,7 @@
           page.drawPage(item.embedded, { x: 0, y: 0, width: W10, height: H15 - topOffset });
           if (incluirCabecalho) {
             page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
-            page.drawText(textoHeader, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
+            page.drawText(textoHeaderPdf, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
           }
         }
       }
@@ -1725,7 +1664,7 @@
             page.drawPage(item.embedded, { x: c.x, y: c.y, width: W10, height: H15 - topOffset });
             if (incluirCabecalho) {
               page.drawRectangle({ x: c.x + 2, y: c.y + H15 - 16, width: W10 - 4, height: 14, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
-              page.drawText(textoHeader, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
+              page.drawText(textoHeaderPdf, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
             }
           }
         }
