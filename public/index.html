@@ -727,6 +727,10 @@
     el.classList.toggle('show', Boolean(msg));
   }
 
+  function pareceConteudoZPL(texto) {
+    return /\^XA[\s\S]*?\^XZ/i.test(String(texto || ''));
+  }
+
   // Injeta cabeçalho ZPL nativo no topo de cada bloco ^XA ... ^XZ
   function processarBlocoZPL(zplTexto, incluirCabecalho, prodNome, prodQtd) {
     if (!incluirCabecalho) return zplTexto;
@@ -742,20 +746,42 @@
     const pdfBuffers = [];
 
     for (const file of files) {
-      const nome = file.name.toLowerCase();
+      const nome = (file.name || '').toLowerCase();
       if (nome.endsWith('.zip')) {
         const zip = await JSZip.loadAsync(await file.arrayBuffer());
-        for (const [entryName, entry] of Object.entries(zip.files)) {
+        const entries = Object.values(zip.files);
+
+        for (const entry of entries) {
           if (entry.dir) continue;
+          const entryName = entry.name || '';
           const lower = entryName.toLowerCase();
-          if (lower.endsWith('.zpl') || lower.endsWith('.txt')) {
-            zpls.push(await entry.async('string'));
-          } else if (lower.endsWith('.pdf')) {
+
+          // Ignora arquivos ocultos / metadados de sistema
+          if (
+            entryName.includes('__MACOSX') ||
+            entryName.split('/').pop().startsWith('._') ||
+            lower.endsWith('.ds_store')
+          ) {
+            continue;
+          }
+
+          if (lower.endsWith('.pdf')) {
             pdfBuffers.push(await entry.async('arraybuffer'));
+          } else if (lower.endsWith('.zpl') || lower.endsWith('.txt')) {
+            const conteudo = await entry.async('string');
+            if (conteudo && conteudo.trim()) zpls.push(conteudo);
+          } else {
+            try {
+              const txt = await entry.async('string');
+              if (pareceConteudoZPL(txt)) {
+                zpls.push(txt);
+              }
+            } catch (e) {}
           }
         }
       } else if (nome.endsWith('.zpl') || nome.endsWith('.txt')) {
-        zpls.push(await file.text());
+        const conteudo = await file.text();
+        if (conteudo && conteudo.trim()) zpls.push(conteudo);
       } else if (nome.endsWith('.pdf')) {
         pdfBuffers.push(await file.arrayBuffer());
       }
@@ -769,24 +795,41 @@
       return;
     }
 
-    mostrarStatusMkt('Processando etiquetas localmente no navegador...');
+    mostrarStatusMkt('Lendo arquivos e extraindo conteúdo...');
     const incluirCabecalho = document.getElementById('mkt-show-header').checked;
     const prodNome = document.getElementById('mkt-prod-nome').value.trim();
     const prodQtd = document.getElementById('mkt-prod-qtd').value.trim();
     const layoutEntrada = document.getElementById('mkt-layout-entrada').value;
     const formatoSaida = document.getElementById('mkt-formato-saida').value;
 
-    const { zpls, pdfBuffers } = await extrairArquivosDeEntrada(arquivosSelecionados);
+    let extraido;
+    try {
+      extraido = await extrairArquivosDeEntrada(arquivosSelecionados);
+    } catch (err) {
+      console.error(err);
+      mostrarStatusMkt('Erro ao ler o arquivo enviado. Verifique se o .ZIP não está corrompido.');
+      return;
+    }
 
-    // Saída ZPL nativa
-    if (formatoSaida === 'zpl') {
+    const { zpls, pdfBuffers } = extraido;
+
+    if (formatoSaida === 'zpl' || (zpls.length > 0 && pdfBuffers.length === 0)) {
       if (!zpls.length) {
-        mostrarStatusMkt('Nenhum arquivo .ZPL ou .TXT encontrado para exportar em ZPL.');
+        mostrarStatusMkt('Nenhum conteúdo ZPL/TXT foi encontrado dentro do arquivo enviado.');
         return;
       }
-      const zplFinal = zpls.map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd)).join('\n');
-      baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-atualizadas.zpl');
-      mostrarStatusMkt('Arquivo ZPL gerado com sucesso!');
+      const zplFinal = zpls
+        .map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd))
+        .join('\n');
+
+      const qtdEtiquetas = (zplFinal.match(/\^XA/gi) || []).length;
+      baixarBlob(
+        new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }),
+        'etiquetas-atualizadas.zpl'
+      );
+      mostrarStatusMkt(
+        `Sucesso! ${zpls.length} arquivo(s) ZPL/TXT processado(s) (${qtdEtiquetas} etiqueta(s) encontrada(s)) e baixado em .zpl.`
+      );
       return;
     }
 
@@ -811,7 +854,7 @@
 
         if (!isA4 || layoutEntrada === '10x15') {
           const [embedded] = await docSaida.embedPages([srcPage]);
-          paginas10x15.push({ embedded, crop: null });
+          paginas10x15.push({ embedded });
         } else if (layoutEntrada === 'a4-2') {
           const [top] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: height / 2, right: width, top: height }]);
           const [bot] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: 0, right: width, top: height / 2 }]);
@@ -833,7 +876,7 @@
     }
 
     if (!paginas10x15.length) {
-      mostrarStatusMkt('Para arquivos ZPL, escolha a saída "Arquivo ZPL / TXT atualizado" ou envie arquivos PDF.');
+      mostrarStatusMkt('Nenhuma página de PDF encontrada para gerar o PDF.');
       return;
     }
 
