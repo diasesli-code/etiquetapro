@@ -364,7 +364,7 @@
         break-after: page;
         overflow: hidden;
         box-sizing: border-box;
-        padding: 1mm;
+        padding: 0.5mm;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (compactado e expandido), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm, ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -414,7 +414,7 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Compacta espaços verticais internos, expande nas laterais em 10×15 cm e ignora a folha de controle do Mercado Livre.</p>
+        <p class="sub">Alinha etiquetas do Mercado Livre em PDF 10×15 cm (1 por folha, compactando espaços internos e expandindo nas laterais) e ignora a folha de controle.</p>
 
         <div class="badge-row">
           <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Compactado)</span>
@@ -1479,25 +1479,25 @@
       doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, 100, 150, 'F');
 
-      let yTop = 1.0;
+      let yTop = 0.5;
       if (incluirCabecalho && item.headerText) {
         doc.setFillColor(248, 250, 252);
-        doc.rect(1.5, 1.5, 97.0, 7.5, 'F');
+        doc.rect(1.0, 1.0, 98.0, 7.5, 'F');
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.35);
-        doc.rect(1.5, 1.5, 97.0, 7.5, 'S');
+        doc.rect(1.0, 1.0, 98.0, 7.5, 'S');
         doc.setTextColor(0, 0, 0);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.2);
-        const linhasHdr = doc.splitTextToSize(item.headerText, 94).slice(0, 2);
-        doc.text(linhasHdr, 3.0, 4.5);
-        yTop = 10.2;
+        doc.setFontSize(7.5);
+        const linhasHdr = doc.splitTextToSize(item.headerText, 95).slice(0, 2);
+        doc.text(linhasHdr, 2.5, 4.0);
+        yTop = 9.2;
       }
 
       if (item.dataUrl) {
-        const marginX = 0.8;
+        const marginX = 0.4;
         const availW = 100 - marginX * 2;
-        const availH = 150 - yTop - 0.8;
+        const availH = 150 - yTop - 0.5;
         const props = doc.getImageProperties(item.dataUrl);
         const scale = Math.min(availW / props.width, availH / props.height);
         const dW = props.width * scale;
@@ -1515,24 +1515,42 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Compacta espaços verticais brancos excessivos dentro de uma caixa de etiqueta (ex.: entre descrição/tesoura e código de barras)
-  function compactarEspacosVerticaisCanvas(cropCanvas) {
+  // Aparar espaços em branco nas laterais e compactar espaços verticais internos
+  function compactarEspacosCanvas(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
     const ctx = cropCanvas.getContext('2d');
     const imgData = ctx.getImageData(0, 0, w, h).data;
 
-    const linhaTemTinta = (y) => {
-      for (let x = 0; x < w; x += 2) {
-        const idx = (y * w + x) * 4;
-        if (imgData[idx] < 235 || imgData[idx + 1] < 235 || imgData[idx + 2] < 235) {
-          return true;
+    const ehEscuro = (x, y) => {
+      const idx = (y * w + x) * 4;
+      return imgData[idx] < 238 || imgData[idx + 1] < 238 || imgData[idx + 2] < 238;
+    };
+
+    // 1. Limites laterais reais (esquerda e direita)
+    let minX = w, maxX = 0;
+    for (let y = 0; y < h; y += 2) {
+      for (let x = 0; x < w; x++) {
+        if (ehEscuro(x, y)) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
         }
+      }
+    }
+    if (minX >= maxX) { minX = 0; maxX = w - 1; }
+    const padX = 2;
+    minX = Math.max(0, minX - padX);
+    maxX = Math.min(w - 1, maxX + padX);
+    const trimmedW = Math.max(10, maxX - minX + 1);
+
+    // 2. Compactação vertical interna entre blocos (descrição/tesoura e código de barras/dados)
+    const linhaTemTinta = (y) => {
+      for (let x = minX; x <= maxX; x += 2) {
+        if (ehEscuro(x, y)) return true;
       }
       return false;
     };
 
-    // Identifica faixas de conteúdo e faixas em branco
     const segmentos = [];
     let atualTemTinta = linhaTemTinta(0);
     let inicio = 0;
@@ -1547,43 +1565,35 @@
     }
     segmentos.push({ temTinta: atualTemTinta, y1: inicio, y2: h - 1 });
 
-    // Compacta espaços em branco internos para no máximo 8px (mantendo bordas externas bem justas)
-    const maxGapInterno = 8;
-    const partesParaDesenhar = [];
-    let alturaTotalCompactada = 0;
+    const maxGapInterno = 4;
+    const partes = [];
+    let alturaFinal = 0;
 
     for (let i = 0; i < segmentos.length; i++) {
       const seg = segmentos[i];
       const segH = seg.y2 - seg.y1 + 1;
       if (seg.temTinta) {
-        partesParaDesenhar.push({ sy: seg.y1, sh: segH, dy: alturaTotalCompactada, dh: segH });
-        alturaTotalCompactada += segH;
+        partes.push({ sy: seg.y1, sh: segH, dy: alturaFinal, dh: segH });
+        alturaFinal += segH;
       } else {
         const ehExtremidade = (i === 0 || i === segmentos.length - 1);
-        if (!ehExtremidade && segH > maxGapInterno) {
-          partesParaDesenhar.push({
-            sy: seg.y1,
-            sh: segH,
-            dy: alturaTotalCompactada,
-            dh: maxGapInterno
-          });
-          alturaTotalCompactada += maxGapInterno;
-        } else if (!ehExtremidade) {
-          partesParaDesenhar.push({ sy: seg.y1, sh: segH, dy: alturaTotalCompactada, dh: segH });
-          alturaTotalCompactada += segH;
+        if (!ehExtremidade) {
+          const dh = Math.min(segH, maxGapInterno);
+          partes.push({ sy: seg.y1, sh: segH, dy: alturaFinal, dh });
+          alturaFinal += dh;
         }
       }
     }
 
     const out = document.createElement('canvas');
-    out.width = w;
-    out.height = Math.max(20, alturaTotalCompactada);
+    out.width = trimmedW;
+    out.height = Math.max(20, alturaFinal);
     const outCtx = out.getContext('2d', { alpha: false });
     outCtx.fillStyle = '#ffffff';
     outCtx.fillRect(0, 0, out.width, out.height);
 
-    for (const p of partesParaDesenhar) {
-      outCtx.drawImage(cropCanvas, 0, p.sy, w, p.sh, 0, p.dy, w, p.dh);
+    for (const p of partes) {
+      outCtx.drawImage(cropCanvas, minX, p.sy, trimmedW, p.sh, 0, p.dy, trimmedW, p.dh);
     }
 
     return out;
@@ -1674,12 +1684,11 @@
         }
         if (found) { bottom = y; break; }
       }
-      const pad = 4;
       return {
-        x: Math.max(0, b.x1 - pad),
-        y: Math.max(0, top - pad),
-        w: Math.min(w, b.x2 + pad) - Math.max(0, b.x1 - pad),
-        h: Math.min(h, bottom + pad) - Math.max(0, top - pad)
+        x: Math.max(0, b.x1 - 2),
+        y: Math.max(0, top - 2),
+        w: Math.min(w, b.x2 + 2) - Math.max(0, b.x1 - 2),
+        h: Math.min(h, bottom + 2) - Math.max(0, top - 2)
       };
     });
   }
@@ -1734,26 +1743,25 @@
           rCtx.fillRect(0, 0, rawCrop.width, rawCrop.height);
           rCtx.drawImage(fullC, box.x, box.y, box.w, box.h, 0, 0, rawCrop.width, rawCrop.height);
 
-          const compactC = modoLayout === '10x15' ? rawCrop : compactarEspacosVerticaisCanvas(rawCrop);
-          const dataUrl = compactC.toDataURL('image/png');
+          const finalC = modoLayout === '10x15' ? rawCrop : compactarEspacosCanvas(rawCrop);
+          const dataUrl = finalC.toDataURL('image/png');
 
           if (totalLabels > 0) doc.addPage([100, 150], 'portrait');
           doc.setFillColor(255, 255, 255);
           doc.rect(0, 0, 100, 150, 'F');
 
-          // Expande mais nas laterais (margem lateral reduzida de 0.8mm) e aproveita bem a altura
-          const marginX = 0.8;
-          const marginY = 1.2;
+          // Expande mais nas laterais (margem de 0.4mm) para preencher a largura de 100mm
+          const marginX = 0.4;
+          const marginY = 0.8;
           const availW = 100 - marginX * 2;
           const availH = 150 - marginY * 2;
 
-          const scaleX = availW / compactC.width;
-          const scaleY = availH / compactC.height;
-          // Permite leve expansão horizontal se o recorte for mais estreito, mantendo legibilidade sem distorcer
-          const scale = Math.min(scaleX * 1.04, scaleY);
+          const scaleX = availW / finalC.width;
+          const scaleY = availH / finalC.height;
+          const scale = Math.min(scaleX * 1.08, scaleY);
 
-          const dW = Math.min(availW, compactC.width * scale);
-          const dH = Math.min(availH, compactC.height * scale);
+          const dW = Math.min(availW, finalC.width * scale);
+          const dH = Math.min(availH, finalC.height * scale);
 
           doc.addImage(
             dataUrl,
