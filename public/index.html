@@ -372,6 +372,17 @@
         color: #000 !important;
       }
       .print-page:last-child { page-break-after: auto; break-after: auto; }
+      .sheet-10x15 {
+        margin: 0 !important;
+        border: none !important;
+        width: 100mm !important;
+        height: 150mm !important;
+        min-height: 150mm !important;
+        box-sizing: border-box;
+        page-break-after: always;
+        break-after: page;
+      }
+      .sheet-10x15:last-child { page-break-after: auto; break-after: auto; }
     }
 
     footer {
@@ -393,7 +404,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (A4 3 por folha, térmica, com ou sem descrição), ZPL (:Z64:), Shopee e Correios</span>
+          <span>Mercado Livre 10×15 cm (A4 3 por folha, térmica, com ou sem descrição), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -652,7 +663,8 @@
 
         <div class="actions-bar">
           <button class="btn btn-primary" onclick="baixarPdfCorreios()">Baixar PDF 10×15 cm (Etiqueta + Declaração)</button>
-          <button class="btn btn-success" onclick="window.print()">Imprimir Direto</button>
+          <button class="btn btn-success" onclick="imprimirCorreios()">Imprimir Direto</button>
+          <button class="btn btn-outline" onclick="limparCorreios()">Limpar Tudo</button>
         </div>
 
         <div class="preview-wrapper">
@@ -707,7 +719,7 @@
   </main>
 
   <footer>
-    EtiquetaPro • Ecossistema <strong>Jaraguá Hub</strong> — Processamento 100% local no navegador.
+    EtiquetaPro • Ecossistema <strong>Jaraguá Hub</strong> — Processamento local no navegador.
   </footer>
 </div>
 
@@ -1469,6 +1481,12 @@
     window.print();
   }
 
+  function imprimirCorreios() {
+    const areaHtml = document.getElementById('area-impressao-correios').innerHTML;
+    document.getElementById('printContainer').innerHTML = areaHtml;
+    window.print();
+  }
+
   async function gerarPdfComJsPDF(listaPaginas, incluirCabecalho, filename) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 150], compress: true });
@@ -1515,7 +1533,6 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Identifica se o recorte já vem no formato térmico sem descrição de produto no topo
   function etiquetaJaEhTermicaSemDescricao(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
@@ -1525,11 +1542,10 @@
     for (let i = 0; i < topBand.length; i += 16) {
       if (topBand[i] < 230 || topBand[i + 1] < 230 || topBand[i + 2] < 230) escurosTopo++;
     }
-    const proporcaoTopo = escurosTopo / Math.max(1, topBand.length / 16);
+    const proporcaoTopo = escurosTopo / (topBand.length / 16);
     return proporcaoTopo < 0.03;
   }
 
-  // Centraliza o campo escrito na altura em relação às linhas pontilhadas e equilibra as bordas laterais
   function compactarEspacosCanvas(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
@@ -1688,7 +1704,6 @@
           whiteGapX = 0;
         } else if (inCol) {
           whiteGapX++;
-          // Suporta tanto 3 colunas lado a lado em A4 quanto etiquetas espaçadas
           if (whiteGapX >= 8) {
             if (x - whiteGapX - cStart > 70) {
               boxes.push({ x1: cStart, y1: rb.y1, x2: x - whiteGapX, y2: rb.y2 });
@@ -1967,6 +1982,35 @@
         atualizarPreviewCorreios();
       }
     } catch (e) {}
+  }
+
+  function limparCorreios() {
+    document.getElementById('cor-show-header').checked = true;
+    document.getElementById('cor-cab-prod').value = 'Pedido Loja Online';
+    document.getElementById('cor-cab-qtd').value = '01 UNID. (VOL 1/1)';
+
+    const campos = [
+      'rem-nome', 'rem-doc', 'rem-cep', 'rem-rua', 'rem-num', 'rem-bairro', 'rem-cidade',
+      'dest-nome', 'dest-doc', 'dest-cep', 'dest-rua', 'dest-num', 'dest-bairro', 'dest-cidade'
+    ];
+    campos.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = '';
+        el.classList.remove('doc-valid', 'doc-invalid');
+      }
+    });
+
+    ['rem', 'dest'].forEach(prefix => {
+      const fb = document.getElementById(prefix + '-doc-feedback');
+      if (fb) {
+        fb.textContent = '';
+        fb.className = 'doc-feedback';
+      }
+    });
+
+    itensDeclaracao = [{ desc: 'Mercadoria / Produto', qtd: 1, valor: 50.00 }];
+    renderizarItensDeclaracao();
   }
 
   function renderizarItensDeclaracao() {
