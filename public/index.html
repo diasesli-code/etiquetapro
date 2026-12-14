@@ -327,9 +327,10 @@
 
       <div class="grid-2" style="margin-bottom: 14px;">
         <div>
-          <label for="mkt-layout-entrada">Layout do PDF de entrada (caso envie PDF A4)</label>
+          <label for="mkt-layout-entrada">Tipo / Layout do arquivo de entrada</label>
           <select id="mkt-layout-entrada">
-            <option value="auto">Detectar automaticamente (10x15 ou A4)</option>
+            <option value="auto">Detectar automaticamente (ZPL, TXT, ZIP, 10x15 ou A4)</option>
+            <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL (sem recorte de PDF)</option>
             <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2x2)</option>
             <option value="a4-2">PDF A4 com 2 etiquetas por folha (metade superior/inferior)</option>
             <option value="10x15">PDF já está em 10x15 cm (apenas aplicar cabeçalho/agrupar)</option>
@@ -741,6 +742,91 @@
     });
   }
 
+  // Extrai blocos individuais ^XA ... ^XZ de um texto ZPL
+  function extrairBlocosZPL(zplTexto) {
+    const matches = String(zplTexto || '').match(/\^XA[\s\S]*?\^XZ/gi);
+    if (matches && matches.length) return matches;
+    return zplTexto && zplTexto.trim() ? [zplTexto] : [];
+  }
+
+  // Renderiza um bloco ZPL em PNG (10x15 cm em alta definição) via Canvas
+  function renderizarZPLParaPngDataUrl(blocoZpl, incluirCabecalho, textoHeader) {
+    const canvas = document.createElement('canvas');
+    // Proporção 100mm x 150mm (2:3) em alta resolução (600 x 900 px)
+    canvas.width = 600;
+    canvas.height = 900;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Escala aproximada de 203 DPI (~8 dots/mm) para canvas 100x150mm (~6 px/mm)
+    const scaleX = canvas.width / 812;
+    const scaleY = canvas.height / 1218;
+
+    let yCursor = 24;
+    if (incluirCabecalho && textoHeader) {
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(16, 14, canvas.width - 32, 42);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(16, 14, canvas.width - 32, 42);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 17px Arial, sans-serif';
+      ctx.fillText(textoHeader, 24, 41, canvas.width - 48);
+      yCursor = 70;
+    }
+
+    // Extrai comandos ^FOx,y e ^FDtexto^FS para desenhar legível na visualização/PDF
+    const lines = blocoZpl.split(/\r?\n/).join('');
+    const cmdRegex = /\^FO(\d+),(\d+)[\s\S]*?\^FD([\s\S]*?)\^FS/gi;
+    let match;
+    const elementos = [];
+
+    while ((match = cmdRegex.exec(lines)) !== null) {
+      const rawX = Number(match[1]) || 0;
+      const rawY = Number(match[2]) || 0;
+      const txt = (match[3] || '').replace(/\^[\s\S]*$/, '').trim();
+      if (!txt) continue;
+
+      // Tenta capturar altura de fonte ^A0N,h,w logo antes do ^FD
+      const trechoAnterior = lines.slice(Math.max(0, match.index - 40), match.index);
+      const fontMatch = trechoAnterior.match(/\^A[A-Z0-9]*[NRI],(\d+)/i);
+      const fontSize = fontMatch ? Math.max(12, Math.min(34, Math.round(Number(fontMatch[1]) * scaleY * 0.85))) : 16;
+
+      elementos.push({
+        x: Math.max(16, Math.min(canvas.width - 20, rawX * scaleX)),
+        y: Math.max(yCursor + 12, Math.min(canvas.height - 20, rawY * scaleY + yCursor * 0.5)),
+        txt,
+        fontSize
+      });
+    }
+
+    if (elementos.length > 0) {
+      ctx.fillStyle = '#000000';
+      for (const el of elementos) {
+        ctx.font = `bold ${el.fontSize}px monospace, Arial, sans-serif`;
+        ctx.fillText(el.txt, el.x, el.y, canvas.width - el.x - 16);
+      }
+    } else {
+      // Fallback caso o ZPL use comandos gráficos/binários sem ^FD
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, yCursor, canvas.width - 40, canvas.height - yCursor - 24);
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 18px Arial, sans-serif';
+      ctx.fillText('ETIQUETA ZPL CONVERTIDA', 36, yCursor + 36);
+      ctx.font = '14px monospace';
+      const limpo = blocoZpl.replace(/\s+/g, ' ').slice(0, 180);
+      ctx.fillText(limpo.slice(0, 56), 36, yCursor + 72);
+      ctx.fillText(limpo.slice(56, 112), 36, yCursor + 96);
+      ctx.fillText(limpo.slice(112, 168), 36, yCursor + 120);
+    }
+
+    return canvas.toDataURL('image/png');
+  }
+
   async function extrairArquivosDeEntrada(files) {
     const zpls = [];
     const pdfBuffers = [];
@@ -813,7 +899,8 @@
 
     const { zpls, pdfBuffers } = extraido;
 
-    if (formatoSaida === 'zpl' || (zpls.length > 0 && pdfBuffers.length === 0)) {
+    // Saída ZPL nativa
+    if (formatoSaida === 'zpl') {
       if (!zpls.length) {
         mostrarStatusMkt('Nenhum conteúdo ZPL/TXT foi encontrado dentro do arquivo enviado.');
         return;
@@ -833,7 +920,7 @@
       return;
     }
 
-    // Saída PDF (10x15 ou A4)
+    // Saída PDF (10x15 ou A4) — suporta PDFs E blocos ZPL renderizados em PNG
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const docSaida = await PDFDocument.create();
     const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
@@ -842,59 +929,83 @@
     const W10 = 283.46;
     const H15 = 425.20;
     const paginas10x15 = [];
+    const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
 
-    for (const buf of pdfBuffers) {
-      const srcDoc = await PDFDocument.load(buf);
-      const total = srcDoc.getPageCount();
+    // 1) Converte blocos ZPL em páginas 10x15
+    if (layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
+      for (const zplTexto of zpls) {
+        const blocos = extrairBlocosZPL(zplTexto);
+        for (const bloco of blocos) {
+          const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, incluirCabecalho, textoHeader);
+          const pngImage = await docSaida.embedPng(pngDataUrl);
+          paginas10x15.push({ pngImage, isZplPng: true });
+        }
+      }
+    }
 
-      for (let i = 0; i < total; i++) {
-        const srcPage = srcDoc.getPage(i);
-        const { width, height } = srcPage.getSize();
-        const isA4 = width > 500 && height > 700;
+    // 2) Processa PDFs de entrada (se layoutEntrada não for exclusivo de ZPL/TXT)
+    if (layoutEntrada !== 'zpl-txt') {
+      for (const buf of pdfBuffers) {
+        const srcDoc = await PDFDocument.load(buf);
+        const total = srcDoc.getPageCount();
 
-        if (!isA4 || layoutEntrada === '10x15') {
-          const [embedded] = await docSaida.embedPages([srcPage]);
-          paginas10x15.push({ embedded });
-        } else if (layoutEntrada === 'a4-2') {
-          const [top] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: height / 2, right: width, top: height }]);
-          const [bot] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: 0, right: width, top: height / 2 }]);
-          paginas10x15.push({ embedded: top }, { embedded: bot });
-        } else {
-          // A4 grade 2x2 (padrão Shopee / Magalu / Amazon / TikTok)
-          const boxes = [
-            { left: 0, bottom: height / 2, right: width / 2, top: height },
-            { left: width / 2, bottom: height / 2, right: width, top: height },
-            { left: 0, bottom: 0, right: width / 2, top: height / 2 },
-            { left: width / 2, bottom: 0, right: width, top: height / 2 }
-          ];
-          for (const b of boxes) {
-            const [emb] = await docSaida.embedPages([srcPage], [b]);
-            paginas10x15.push({ embedded: emb });
+        for (let i = 0; i < total; i++) {
+          const srcPage = srcDoc.getPage(i);
+          const { width, height } = srcPage.getSize();
+          const isA4 = width > 500 && height > 700;
+
+          if (!isA4 || layoutEntrada === '10x15') {
+            const [embedded] = await docSaida.embedPages([srcPage]);
+            paginas10x15.push({ embedded });
+          } else if (layoutEntrada === 'a4-2') {
+            const [top] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: height / 2, right: width, top: height }]);
+            const [bot] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: 0, right: width, top: height / 2 }]);
+            paginas10x15.push({ embedded: top }, { embedded: bot });
+          } else {
+            // A4 grade 2x2 (padrão Shopee / Magalu / Amazon / TikTok)
+            const boxes = [
+              { left: 0, bottom: height / 2, right: width / 2, top: height },
+              { left: width / 2, bottom: height / 2, right: width, top: height },
+              { left: 0, bottom: 0, right: width / 2, top: height / 2 },
+              { left: width / 2, bottom: 0, right: width, top: height / 2 }
+            ];
+            for (const b of boxes) {
+              const [emb] = await docSaida.embedPages([srcPage], [b]);
+              paginas10x15.push({ embedded: emb });
+            }
           }
         }
       }
     }
 
     if (!paginas10x15.length) {
-      mostrarStatusMkt('Nenhuma página de PDF encontrada para gerar o PDF.');
+      mostrarStatusMkt('Nenhuma etiqueta ZPL ou página de PDF encontrada para gerar o PDF.');
       return;
     }
-
-    const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
 
     if (formatoSaida === 'pdf-10x15') {
       for (const item of paginas10x15) {
         const page = docSaida.addPage([W10, H15]);
-        const topOffset = incluirCabecalho ? 22 : 0;
-        page.drawPage(item.embedded, {
-          x: 0,
-          y: 0,
-          width: W10,
-          height: H15 - topOffset
-        });
-        if (incluirCabecalho) {
-          page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
-          page.drawText(textoHeader, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
+        if (item.isZplPng) {
+          // O cabeçalho já foi desenhado no topo do canvas PNG quando incluirCabecalho=true
+          page.drawImage(item.pngImage, {
+            x: 0,
+            y: 0,
+            width: W10,
+            height: H15
+          });
+        } else {
+          const topOffset = incluirCabecalho ? 22 : 0;
+          page.drawPage(item.embedded, {
+            x: 0,
+            y: 0,
+            width: W10,
+            height: H15 - topOffset
+          });
+          if (incluirCabecalho) {
+            page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
+            page.drawText(textoHeader, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
+          }
         }
       }
     } else {
@@ -912,11 +1023,15 @@
         for (let j = 0; j < 4 && (i + j) < paginas10x15.length; j++) {
           const item = paginas10x15[i + j];
           const c = coords[j];
-          const topOffset = incluirCabecalho ? 18 : 0;
-          page.drawPage(item.embedded, { x: c.x, y: c.y, width: W10, height: H15 - topOffset });
-          if (incluirCabecalho) {
-            page.drawRectangle({ x: c.x + 2, y: c.y + H15 - 16, width: W10 - 4, height: 14, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
-            page.drawText(textoHeader, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
+          if (item.isZplPng) {
+            page.drawImage(item.pngImage, { x: c.x, y: c.y, width: W10, height: H15 });
+          } else {
+            const topOffset = incluirCabecalho ? 18 : 0;
+            page.drawPage(item.embedded, { x: c.x, y: c.y, width: W10, height: H15 - topOffset });
+            if (incluirCabecalho) {
+              page.drawRectangle({ x: c.x + 2, y: c.y + H15 - 16, width: W10 - 4, height: 14, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
+              page.drawText(textoHeader, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
+            }
           }
         }
       }
@@ -924,7 +1039,7 @@
 
     const pdfBytes = await docSaida.save();
     baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
-    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) no PDF.`);
+    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em PDF 1 etiqueta por página.`);
   }
 
   function baixarBlob(blob, filename) {
