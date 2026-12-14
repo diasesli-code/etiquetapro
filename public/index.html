@@ -772,7 +772,7 @@
     return /(~DG|\^XA)/i.test(String(texto || ''));
   }
 
-  // Expande compressão ASCII padrão de gráficos ZPL (~DG) incluindo Z = 400
+  // Expande compressão ASCII ZPL (~DG) respeitando linha a linha (rowBytes)
   function expandirDadosZPL(rawDados, alturaLinhas, rowBytes) {
     const clean = String(rawDados || '').replace(/[\r\n\s]/g, '');
     const totalEsperado = alturaLinhas * rowBytes;
@@ -790,23 +790,35 @@
     let ultimaLinhaBytes = new Array(rowBytes).fill(0);
     let linhaAtual = [];
 
-    function flushLinha() {
-      while (linhaAtual.length < rowBytes) linhaAtual.push(0);
-      const linhaFinal = linhaAtual.slice(0, rowBytes);
-      bytes.push(...linhaFinal);
+    function gravarLinhaCompleta(arrLinha) {
+      const linhaFinal = new Array(rowBytes).fill(0);
+      for (let i = 0; i < Math.min(rowBytes, arrLinha.length); i++) {
+        linhaFinal[i] = arrLinha[i];
+      }
+      for (let i = 0; i < rowBytes && bytes.length < totalEsperado; i++) {
+        bytes.push(linhaFinal[i]);
+      }
       ultimaLinhaBytes = linhaFinal;
-      linhaAtual = [];
     }
 
     while (idx < clean.length && bytes.length < totalEsperado) {
       const ch = clean[idx];
 
+      if (repeatMap[ch] !== undefined) {
+        repeatCount += repeatMap[ch];
+        idx++;
+        continue;
+      }
+
       if (ch === ':') {
-        if (linhaAtual.length > 0) flushLinha();
+        if (linhaAtual.length > 0) {
+          gravarLinhaCompleta(linhaAtual);
+          linhaAtual = [];
+        }
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
         for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) {
-          bytes.push(...ultimaLinhaBytes);
+          gravarLinhaCompleta(ultimaLinhaBytes);
         }
         idx++;
         continue;
@@ -816,15 +828,9 @@
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
         for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) {
-          while (linhaAtual.length < rowBytes) linhaAtual.push(0);
-          flushLinha();
+          gravarLinhaCompleta(linhaAtual);
+          linhaAtual = [];
         }
-        idx++;
-        continue;
-      }
-
-      if (repeatMap[ch] !== undefined) {
-        repeatCount += repeatMap[ch];
         idx++;
         continue;
       }
@@ -833,11 +839,12 @@
         const val = parseInt(clean.slice(idx, idx + 2), 16);
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let v = 0; v < vezes; v++) {
+
+        for (let v = 0; v < vezes && bytes.length < totalEsperado; v++) {
           linhaAtual.push(val);
           if (linhaAtual.length === rowBytes) {
-            flushLinha();
-            if (bytes.length >= totalEsperado) break;
+            gravarLinhaCompleta(linhaAtual);
+            linhaAtual = [];
           }
         }
         idx += 2;
@@ -848,7 +855,7 @@
     }
 
     if (linhaAtual.length > 0 && bytes.length < totalEsperado) {
-      flushLinha();
+      gravarLinhaCompleta(linhaAtual);
     }
 
     while (bytes.length < totalEsperado) bytes.push(0);
