@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Conversor ZPL (:Z64:) → PDF 10×15 cm, PDF Shopee Checklist, A4, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm (sem folha de controle), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -403,7 +403,7 @@
   <main>
     <div class="tabs">
       <button class="tab-btn active" onclick="trocarAba('marketplaces', this)">
-        1. Marketplaces (ZPL → PDF 10×15 cm, PDF Shopee, ZIP)
+        1. Marketplaces (Mercado Livre, Shopee, ZPL, PDF, ZIP)
       </button>
       <button class="tab-btn" onclick="trocarAba('correios', this)">
         2. Correios / Envio Avulso + Declaração de Conteúdo
@@ -413,29 +413,29 @@
     <!-- ABA 1: MARKETPLACES -->
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
-        <h2>Conversor de ZPL e PDFs de Marketplaces para 10×15 cm</h2>
-        <p class="sub">Cole o código ZPL da Shopee ou anexe o arquivo (.zip, .txt, .zpl ou .pdf) para visualizar, baixar em PDF 10×15 cm (100×150 mm) ou imprimir direto.</p>
+        <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
+        <p class="sub">Alinha etiquetas do Mercado Livre em PDF 10×15 cm (ignorando a folha de controle) e processa PDFs da Shopee, ZPL/TXT e ZIP.</p>
 
         <div class="badge-row">
-          <span class="badge">.ZPL / .TXT (:Z64: Shopee → PDF 10×15 cm)</span>
-          <span class="badge">.ZIP (Pacotes em lote)</span>
+          <span class="badge">.PDF Mercado Livre (Alinhamento 10×15 + Sem folha de controle)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
-          <span class="badge">.PDF A4 / 10×15 cm</span>
+          <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
+          <span class="badge">.ZIP (Lote misto)</span>
         </div>
 
         <div class="grid-4" style="margin-bottom: 14px;">
           <div class="switch-box">
             <div>
-              <strong>Cabeçalho de Produto</strong>
-              <small>Apenas PDFs (ZPL sai sem cabeçalho)</small>
+              <strong>Cabeçalho Extra</strong>
+              <small>Apenas para PDFs sem descrição própria</small>
             </div>
-            <input type="checkbox" id="mkt-show-header" checked onchange="toggleHeaderFields('mkt')" />
+            <input type="checkbox" id="mkt-show-header" onchange="toggleHeaderFields('mkt')" />
           </div>
 
           <div class="switch-box">
             <div>
               <strong>Exibir SKU</strong>
-              <small>No modo Checklist PDF</small>
+              <small>No modo Checklist Shopee</small>
             </div>
             <input type="checkbox" id="mkt-show-sku" checked onchange="reprocessarChecklistSeAtivo()" />
           </div>
@@ -454,9 +454,9 @@
           </div>
         </div>
 
-        <div id="mkt-header-fields" class="grid-2" style="margin-bottom: 14px;">
+        <div id="mkt-header-fields" class="grid-2" style="margin-bottom: 14px; display:none;">
           <div>
-            <label for="mkt-prod-nome">Identificação do Produto / SKU (para PDF sem checklist)</label>
+            <label for="mkt-prod-nome">Identificação do Produto / SKU (opcional)</label>
             <input type="text" id="mkt-prod-nome" placeholder="Ex.: Kit Varal de Luzes 20m 110V" />
           </div>
           <div>
@@ -467,12 +467,12 @@
 
         <div class="grid-2" style="margin-bottom: 14px;">
           <div>
-            <label for="mkt-layout-entrada">Tipo de Entrada</label>
+            <label for="mkt-layout-entrada">Tipo / Layout de Entrada</label>
             <select id="mkt-layout-entrada">
-              <option value="auto">Detectar automaticamente (ZPL, TXT, ZIP, Checklist PDF ou A4)</option>
-              <option value="zpl-txt">ZPL / TXT / ZIP (converter código ZPL para PDF 10×15)</option>
+              <option value="auto">Detectar automaticamente (Mercado Livre, Shopee Checklist, ZPL, ZIP ou A4)</option>
+              <option value="ml-grid">Mercado Livre PDF (grade 2×2 → 10×15 cm, sem folha de controle)</option>
               <option value="shopee-checklist">PDF Shopee com Checklist (recorte 10×15 + itens/kits)</option>
-              <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2×2)</option>
+              <option value="zpl-txt">ZPL / TXT / ZIP (converter código ZPL para PDF 10×15)</option>
               <option value="a4-2">PDF A4 com 2 etiquetas por folha (superior/inferior)</option>
               <option value="10x15">PDF já em 10×15 cm</option>
             </select>
@@ -489,8 +489,8 @@
 
         <div class="grid-2" style="margin-bottom: 12px;">
           <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-            <strong>Anexar ou arrastar arquivos (.zip, .txt, .zpl ou .pdf)</strong>
-            <span>Aceita pacotes ZIP, arquivos TXT/ZPL ou PDFs da Shopee</span>
+            <strong>Anexar ou arrastar arquivos (.pdf, .zip, .txt ou .zpl)</strong>
+            <span>Aceita PDFs do Mercado Livre e Shopee, pacotes ZIP ou arquivos ZPL/TXT</span>
             <input type="file" id="file-input" multiple accept=".pdf,.zpl,.txt,.zip,application/pdf,application/zip" style="display:none" />
           </div>
 
@@ -511,15 +511,15 @@
         </div>
 
         <div class="actions-bar">
-          <button id="btn-gerar-mkt" class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar PDF / Etiquetas</button>
+          <button id="btn-gerar-mkt" class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar PDF 10×15 cm</button>
           <button id="btn-imprimir-mkt" class="btn btn-success" onclick="imprimirEtiquetasMkt()" disabled>Imprimir Direto (10×15 cm)</button>
           <button class="btn btn-outline" onclick="limparArquivosMkt()">Limpar Tudo</button>
         </div>
       </div>
 
-      <!-- Tabela de Conferência (quando há itens extraídos do checklist PDF) -->
+      <!-- Tabela de Conferência (quando há itens extraídos do checklist Shopee) -->
       <div id="mkt-table-card" class="card" style="display:none;">
-        <h2>Conferência e Edição Rápida dos Pedidos (Checklist PDF)</h2>
+        <h2>Conferência e Edição Rápida dos Pedidos (Checklist Shopee)</h2>
         <p class="sub">Ajuste Produto, Variação, SKU, Kit ou Quantidade antes de imprimir ou baixar.</p>
         <div style="overflow-x:auto;">
           <table class="data-table">
@@ -539,10 +539,10 @@
         </div>
       </div>
 
-      <!-- Prévia Visual (ZPL decodificado e PDFs) -->
+      <!-- Prévia Visual -->
       <div id="mkt-preview-card" class="card" style="display:none;">
         <h2>Pré-Visualização das Etiquetas Prontas (100×150 mm)</h2>
-        <p class="sub">Exatamente como será gerado no PDF e impresso na etiqueta térmica 10×15 cm.</p>
+        <p class="sub">Confira o alinhamento e a nitidez antes da impressão.</p>
         <div id="mkt-preview-grid" class="preview-grid"></div>
       </div>
     </section>
@@ -858,7 +858,7 @@
 
   function adicionarArquivos(fileList) {
     for (const f of fileList) arquivosSelecionados.push(f);
-    mostrarStatusMkt(`${arquivosSelecionados.length} arquivo(s) anexado(s). Clique em "Gerar e Baixar PDF / Etiquetas".`);
+    mostrarStatusMkt(`${arquivosSelecionados.length} arquivo(s) anexado(s). Clique em "Gerar e Baixar PDF 10×15 cm".`);
   }
 
   function limparArquivosMkt() {
@@ -905,7 +905,7 @@
     URL.revokeObjectURL(url);
   }
 
-  // --- DECODIFICAÇÃO ZPL :Z64: (BASE64 + ZLIB/PAKO) E GRÁFICOS ~DG ---
+  // --- DECODIFICAÇÃO ZPL :Z64: ---
   function pareceConteudoZPL(texto) {
     return /(~DG|\^XA|\^XZ|\^XG)/i.test(String(texto || ''));
   }
@@ -915,9 +915,7 @@
     const binStr = atob(clean);
     const len = binStr.length;
     const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binStr.charCodeAt(i);
-    }
+    for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
     return bytes;
   }
 
@@ -926,26 +924,22 @@
     const alturaLinhas = Math.max(1, Math.round(totalBytes / rowBytes));
     const totalEsperado = alturaLinhas * rowBytes;
 
-    // 1. Formato :Z64:<base64>:<crc16> (usado pela Shopee!)
     const z64Match = texto.match(/^:Z64:([A-Za-z0-9+/=\r\n\s]+)(?::[0-9A-Fa-f]{4})?/i);
     if (z64Match && window.pako) {
       try {
         const comprimido = base64ParaUint8Array(z64Match[1]);
         const descomprimido = window.pako.inflate(comprimido);
         if (descomprimido && descomprimido.length > 0) {
-          if (descomprimido.length >= totalEsperado) {
-            return descomprimido.subarray(0, totalEsperado);
-          }
+          if (descomprimido.length >= totalEsperado) return descomprimido.subarray(0, totalEsperado);
           const out = new Uint8Array(totalEsperado);
           out.set(descomprimido);
           return out;
         }
       } catch (err) {
-        console.error('Erro ao descomprimir :Z64: com pako:', err);
+        console.error('Erro ao descomprimir :Z64:', err);
       }
     }
 
-    // 2. Fallback ASCII RLE / Hexadecimal padrão ZPL
     const clean = texto.replace(/[\r\n\s]/g, '');
     const bytes = new Uint8Array(totalEsperado);
     const repeatMap = {
@@ -998,7 +992,6 @@
     return bytes;
   }
 
-  // Extrai todas as etiquetas em sequência (pareando cada ~DG com o ^XA...^XZ seguinte)
   function renderizarZplParaListaImagens(zplCompleto) {
     const resultados = [];
     const texto = String(zplCompleto || '');
@@ -1008,7 +1001,6 @@
 
     while ((m = tokenRegex.exec(texto)) !== null) {
       if (m[1]) {
-        // Comando ~DG
         const nomeRaw = m[2].toUpperCase();
         const nomeCurto = nomeRaw.split(':').pop();
         const totalBytes = Number(m[3]) || 0;
@@ -1043,7 +1035,6 @@
         graficosAtuais[nomeRaw] = gCanvas;
         graficosAtuais[nomeCurto] = gCanvas;
       } else if (m[6]) {
-        // Bloco ^XA ... ^XZ
         const blocoZpl = m[6];
         const miolo = blocoZpl.replace(/^\^XA/i, '').replace(/\^XZ$/i, '').trim();
         if (!miolo || /^\^IDR:/i.test(miolo)) continue;
@@ -1097,7 +1088,6 @@
         }
       }
     }
-
     return resultados;
   }
 
@@ -1409,9 +1399,7 @@
     const pdfBuffers = [];
 
     const colado = document.getElementById('zpl-paste-input').value.trim();
-    if (colado) {
-      zpls.push(colado);
-    }
+    if (colado) zpls.push(colado);
 
     for (const file of files) {
       const nome = (file.name || '').toLowerCase();
@@ -1521,15 +1509,128 @@
     doc.save(filename);
   }
 
+  // Identifica se uma página de PDF é a folha de controle/relação do Mercado Livre
+  function paginaEhFolhaControleML(txtItems) {
+    const joined = (txtItems || []).map(it => (it.str || '').trim()).join(' ');
+    return /despachem\s+as\s+suas\s+vendas/i.test(joined) ||
+           (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
+  }
+
+  // Renderiza cada recorte de grade (2x2 ou 2-up) em canvas 10x15 para prévia e impressão
+  async function extrairPaginasMercadoLivre(pdfBuffers, modoLayout) {
+    const { PDFDocument } = PDFLib;
+    const docSaida = await PDFDocument.create();
+    const W10 = 283.46, H15 = 425.20;
+    const previas = [];
+    let paginasIgnoradas = 0;
+
+    for (const buf of pdfBuffers) {
+      const copyBuf = buf.slice(0);
+      const srcDoc = await PDFDocument.load(copyBuf);
+      const total = srcDoc.getPageCount();
+
+      let jsPdfDoc = null;
+      if (pdfjsLib) {
+        jsPdfDoc = await pdfjsLib.getDocument({ data: copyBuf.slice(0) }).promise;
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (jsPdfDoc) {
+          const jsPage = await jsPdfDoc.getPage(i + 1);
+          const tc = await jsPage.getTextContent();
+          if (paginaEhFolhaControleML(tc.items || [])) {
+            paginasIgnoradas++;
+            continue;
+          }
+        }
+
+        const srcPage = srcDoc.getPage(i);
+        const { width, height } = srcPage.getSize();
+        const isA4 = width > 500 && height > 700;
+
+        let boxes = [{ left: 0, bottom: 0, right: width, top: height }];
+        if (modoLayout === '10x15' || !isA4) {
+          boxes = [{ left: 0, bottom: 0, right: width, top: height }];
+        } else if (modoLayout === 'a4-2') {
+          boxes = [
+            { left: 0, bottom: height / 2, right: width, top: height },
+            { left: 0, bottom: 0, right: width, top: height / 2 }
+          ];
+        } else {
+          // Grade 2x2 (4 etiquetas por folha: sup. esq., sup. dir., inf. esq., inf. dir.)
+          boxes = [
+            { left: 0, bottom: height / 2, right: width / 2, top: height },
+            { left: width / 2, bottom: height / 2, right: width, top: height },
+            { left: 0, bottom: 0, right: width / 2, top: height / 2 },
+            { left: width / 2, bottom: 0, right: width, top: height / 2 }
+          ];
+        }
+
+        for (let bIdx = 0; bIdx < boxes.length; bIdx++) {
+          const box = boxes[bIdx];
+          const [emb] = await docSaida.embedPages([srcPage], [box]);
+          const page = docSaida.addPage([W10, H15]);
+          const padX = 6, padY = 6;
+          const availW = W10 - padX * 2;
+          const availH = H15 - padY * 2;
+          const scale = Math.min(availW / emb.width, availH / emb.height);
+          const dW = emb.width * scale;
+          const dH = emb.height * scale;
+
+          page.drawPage(emb, {
+            x: padX + (availW - dW) / 2,
+            y: padY + (availH - dH) / 2,
+            width: dW,
+            height: dH
+          });
+
+          if (jsPdfDoc) {
+            const jsPage = await jsPdfDoc.getPage(i + 1);
+            const vp = jsPage.getViewport({ scale: 1.5 });
+            const fullC = document.createElement('canvas');
+            fullC.width = Math.round(vp.width);
+            fullC.height = Math.round(vp.height);
+            const fCtx = fullC.getContext('2d');
+            fCtx.fillStyle = '#ffffff';
+            fCtx.fillRect(0, 0, fullC.width, fullC.height);
+            await jsPage.render({ canvasContext: fCtx, viewport: vp }).promise;
+
+            const sx = (box.left / width) * fullC.width;
+            const sy = ((height - box.top) / height) * fullC.height;
+            const sw = ((box.right - box.left) / width) * fullC.width;
+            const sh = ((box.top - box.bottom) / height) * fullC.height;
+
+            const cropC = document.createElement('canvas');
+            cropC.width = Math.max(10, Math.round(sw));
+            cropC.height = Math.max(10, Math.round(sh));
+            const cCtx = cropC.getContext('2d');
+            cCtx.fillStyle = '#ffffff';
+            cCtx.fillRect(0, 0, cropC.width, cropC.height);
+            cCtx.drawImage(fullC, sx, sy, sw, sh, 0, 0, cropC.width, cropC.height);
+
+            previas.push({
+              dataUrl: cropC.toDataURL('image/png'),
+              headerText: '',
+              orderId: `Pág ${i + 1} · #${bIdx + 1}`
+            });
+          }
+        }
+      }
+    }
+
+    const pdfBytes = await docSaida.save();
+    return { pdfBytes, totalLabels: docSaida.getPageCount(), previas, paginasIgnoradas };
+  }
+
   async function processarMarketplaces() {
     const colado = document.getElementById('zpl-paste-input').value.trim();
     if (!arquivosSelecionados.length && !colado) {
-      mostrarStatusMkt('Anexe um arquivo (.zip, .txt, .zpl ou .pdf) ou cole o código ZPL no campo ao lado.');
+      mostrarStatusMkt('Anexe um arquivo (.pdf, .zip, .txt ou .zpl) ou cole o código ZPL no campo ao lado.');
       return;
     }
 
     setProgressoMkt(15, true);
-    mostrarStatusMkt('Lendo e decodificando etiquetas...');
+    mostrarStatusMkt('Processando etiquetas...');
     paginasShopeeRenderizadas = [];
     itensShopeeChecklist = [];
     previasMktAtuais = [];
@@ -1546,77 +1647,43 @@
     const { zpls, pdfBuffers } = await extrairArquivosDeEntrada(arquivosSelecionados);
     setProgressoMkt(40, true);
 
-    // Saída explícita em .zpl: mantém o código original da Shopee sem cabeçalho extra
     if (formatoSaida === 'zpl') {
       if (!zpls.length) {
         setProgressoMkt(0, false);
         mostrarStatusMkt('Nenhum código ZPL encontrado para exportar em .zpl.');
         return;
       }
-      const zplFinal = zpls.join('\n');
-      baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-shopee.zpl');
+      baixarBlob(new Blob([zpls.join('\n')], { type: 'text/plain;charset=utf-8' }), 'etiquetas-shopee.zpl');
       setProgressoMkt(100, false);
       mostrarStatusMkt('Concluído! Arquivo .zpl original da Shopee (sem cabeçalho) baixado.');
       return;
     }
 
-    // Fluxo ZPL → PDF 10x15 cm (decodifica :Z64: via pako e gera PDF 100x150 mm sem cabeçalho)
     if (zpls.length > 0 && (layoutEntrada === 'zpl-txt' || pdfBuffers.length === 0)) {
       const imagensZpl = [];
-      for (const zplTexto of zpls) {
-        imagensZpl.push(...renderizarZplParaListaImagens(zplTexto));
-      }
-
+      for (const zplTexto of zpls) imagensZpl.push(...renderizarZplParaListaImagens(zplTexto));
       if (!imagensZpl.length) {
         setProgressoMkt(0, false);
         mostrarStatusMkt('Não foi possível extrair nenhuma etiqueta gráfica desse código ZPL.');
         return;
       }
-
       previasMktAtuais = imagensZpl;
-
       if (formatoSaida === 'pdf-10x15') {
         await gerarPdfComJsPDF(previasMktAtuais, false, 'etiquetas-zpl-10x15.pdf');
-      } else {
-        const { PDFDocument } = PDFLib;
-        const docA4 = await PDFDocument.create();
-        const WA4 = 595.28, HA4 = 841.89, W10 = 283.46, H15 = 425.20;
-        const imgsEmb = [];
-        for (const it of previasMktAtuais) imgsEmb.push(await docA4.embedPng(it.dataUrl));
-
-        for (let i = 0; i < imgsEmb.length; i += 4) {
-          const page = docA4.addPage([WA4, HA4]);
-          const coords = [
-            { x: 10, y: HA4 / 2 + 5 },
-            { x: WA4 / 2 + 5, y: HA4 / 2 + 5 },
-            { x: 10, y: 10 },
-            { x: WA4 / 2 + 5, y: 10 }
-          ];
-          for (let j = 0; j < 4 && (i + j) < imgsEmb.length; j++) {
-            page.drawImage(imgsEmb[i + j], { x: coords[j].x, y: coords[j].y, width: W10, height: H15 });
-          }
-        }
-        const pdfBytes = await docA4.save();
-        baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'etiquetas-zpl-a4.pdf');
       }
-
       renderizarPreviaMkt(previasMktAtuais);
       gerarHtmlImpressaoMkt(previasMktAtuais);
       setProgressoMkt(100, false);
-      mostrarStatusMkt(`Concluído! ${previasMktAtuais.length} etiqueta(s) ZPL convertida(s) para PDF 10×15 cm sem cabeçalho extra.`);
+      mostrarStatusMkt(`Concluído! ${previasMktAtuais.length} etiqueta(s) ZPL convertida(s) para PDF 10×15 cm.`);
       return;
     }
 
-    // Fluxo Checklist Shopee (PDF.js)
     if (pdfBuffers.length > 0 && (layoutEntrada === 'shopee-checklist' || layoutEntrada === 'auto')) {
       const chk = await extrairChecklistDePdfBuffers(pdfBuffers);
-      setProgressoMkt(75, true);
-
-      if (chk.isChecklist && layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
+      if (chk.isChecklist) {
         paginasShopeeRenderizadas = chk.pages;
         itensShopeeChecklist = chk.items;
         construirEtiquetasChecklist();
-
         if (formatoSaida === 'pdf-10x15') {
           await gerarPdfComJsPDF(previasMktAtuais, incluirCabecalho, 'etiquetas-shopee-10x15.pdf');
         }
@@ -1628,87 +1695,54 @@
       }
     }
 
-    // Fluxo PDF geral (10x15, A4 2x2, A4 2-up) via pdf-lib
-    const { PDFDocument, rgb, StandardFonts } = PDFLib;
-    const docSaida = await PDFDocument.create();
-    const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
-    const W10 = 283.46, H15 = 425.20;
-    const paginas10x15 = [];
-    const textoHeaderPdf = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
+    // Fluxo Mercado Livre / PDFs em grade -> 10x15 cm (ignorando folha de controle)
+    const mlRes = await extrairPaginasMercadoLivre(pdfBuffers, layoutEntrada);
+    setProgressoMkt(80, true);
 
-    for (const buf of pdfBuffers) {
-      const srcDoc = await PDFDocument.load(buf);
-      const total = srcDoc.getPageCount();
-      for (let i = 0; i < total; i++) {
-        const srcPage = srcDoc.getPage(i);
-        const { width, height } = srcPage.getSize();
-        const isA4 = width > 500 && height > 700;
-
-        if (!isA4 || layoutEntrada === '10x15') {
-          const [embedded] = await docSaida.embedPages([srcPage]);
-          paginas10x15.push({ embedded });
-        } else if (layoutEntrada === 'a4-2') {
-          const [top] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: height / 2, right: width, top: height }]);
-          const [bot] = await docSaida.embedPages([srcPage], [{ left: 0, bottom: 0, right: width, top: height / 2 }]);
-          paginas10x15.push({ embedded: top }, { embedded: bot });
-        } else {
-          const boxes = [
-            { left: 0, bottom: height / 2, right: width / 2, top: height },
-            { left: width / 2, bottom: height / 2, right: width, top: height },
-            { left: 0, bottom: 0, right: width / 2, top: height / 2 },
-            { left: width / 2, bottom: 0, right: width, top: height / 2 }
-          ];
-          for (const b of boxes) {
-            const [emb] = await docSaida.embedPages([srcPage], [b]);
-            paginas10x15.push({ embedded: emb });
-          }
-        }
-      }
-    }
-
-    if (!paginas10x15.length) {
+    if (!mlRes.totalLabels) {
       setProgressoMkt(0, false);
-      mostrarStatusMkt('Nenhuma etiqueta ou página encontrada.');
+      mostrarStatusMkt('Nenhuma etiqueta encontrada para gerar o PDF.');
       return;
     }
 
     if (formatoSaida === 'pdf-10x15') {
-      for (const item of paginas10x15) {
-        const page = docSaida.addPage([W10, H15]);
-        const topOffset = incluirCabecalho ? 22 : 0;
-        page.drawPage(item.embedded, { x: 0, y: 0, width: W10, height: H15 - topOffset });
-        if (incluirCabecalho) {
-          page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
-          page.drawText(textoHeaderPdf, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
-        }
-      }
+      baixarBlob(new Blob([mlRes.pdfBytes], { type: 'application/pdf' }), 'etiquetas-ml-10x15.pdf');
     } else {
-      const WA4 = 595.28, HA4 = 841.89;
-      for (let i = 0; i < paginas10x15.length; i += 4) {
-        const page = docSaida.addPage([WA4, HA4]);
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      const srcDoc = await PDFDocument.load(mlRes.pdfBytes);
+      const docA4 = await PDFDocument.create();
+      const fontBold = await docA4.embedFont(StandardFonts.HelveticaBold);
+      const WA4 = 595.28, HA4 = 841.89, W10 = 283.46, H15 = 425.20;
+      const textoHdr = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
+
+      for (let i = 0; i < srcDoc.getPageCount(); i += 4) {
+        const page = docA4.addPage([WA4, HA4]);
         const coords = [
           { x: 10, y: HA4 / 2 + 5 },
           { x: WA4 / 2 + 5, y: HA4 / 2 + 5 },
           { x: 10, y: 10 },
           { x: WA4 / 2 + 5, y: 10 }
         ];
-        for (let j = 0; j < 4 && (i + j) < paginas10x15.length; j++) {
-          const item = paginas10x15[i + j];
+        for (let j = 0; j < 4 && (i + j) < srcDoc.getPageCount(); j++) {
+          const [emb] = await docA4.embedPages([srcDoc.getPage(i + j)]);
           const c = coords[j];
-          const topOffset = incluirCabecalho ? 18 : 0;
-          page.drawPage(item.embedded, { x: c.x, y: c.y, width: W10, height: H15 - topOffset });
+          page.drawPage(emb, { x: c.x, y: c.y, width: W10, height: H15 });
           if (incluirCabecalho) {
             page.drawRectangle({ x: c.x + 2, y: c.y + H15 - 16, width: W10 - 4, height: 14, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
-            page.drawText(textoHeaderPdf, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
+            page.drawText(textoHdr, { x: c.x + 6, y: c.y + H15 - 12, size: 7, font: fontBold, color: rgb(0, 0, 0) });
           }
         }
       }
+      baixarBlob(new Blob([await docA4.save()], { type: 'application/pdf' }), 'etiquetas-a4.pdf');
     }
 
-    const pdfBytes = await docSaida.save();
-    baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
+    previasMktAtuais = mlRes.previas;
+    renderizarPreviaMkt(previasMktAtuais);
+    gerarHtmlImpressaoMkt(previasMktAtuais);
     setProgressoMkt(100, false);
-    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em ${formatoSaida}.`);
+
+    const extraMsg = mlRes.paginasIgnoradas > 0 ? ` (${mlRes.paginasIgnoradas} folha(s) de controle ignorada(s))` : '';
+    mostrarStatusMkt(`Concluído! ${mlRes.totalLabels} etiqueta(s) alinhada(s) em 10×15 cm${extraMsg}.`);
   }
 
   // --- CORREIOS / VIACEP / DECLARAÇÃO ---
