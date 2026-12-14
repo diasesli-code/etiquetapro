@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -296,7 +296,7 @@
   <section id="aba-marketplaces" class="panel active">
     <div class="card">
       <h2>Conversor e Organizador de Etiquetas de Marketplaces</h2>
-      <p class="sub">Compatível com etiquetas do Mercado Livre, Shopee, Amazon, TikTok Shop e Magalu. Os seus ficheiros não saem do seu computador.</p>
+      <p class="sub">Compatível com etiquetas do Mercado Livre, Shopee, Amazon, TikTok Shop e Magalu. Seus arquivos não saem do seu computador.</p>
 
       <div class="badge-row">
         <span class="badge">.ZPL / .TXT (Shopee, ML, Magalu)</span>
@@ -326,36 +326,36 @@
 
       <div class="grid-2" style="margin-bottom: 14px;">
         <div>
-          <label for="mkt-layout-entrada">Tipo / Layout do ficheiro de entrada</label>
+          <label for="mkt-layout-entrada">Tipo / Layout do arquivo de entrada</label>
           <select id="mkt-layout-entrada">
-            <option value="auto">Detetar automaticamente (ZPL, TXT, ZIP, 10x15 ou A4)</option>
+            <option value="auto">Detectar automaticamente (ZPL, TXT, ZIP, 10x15 ou A4)</option>
             <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL (sem recorte de PDF)</option>
-            <option value="a4-4">PDF A4 com 4 etiquetas por folha (grelha 2x2)</option>
+            <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2x2)</option>
             <option value="a4-2">PDF A4 com 2 etiquetas por folha (metade superior/inferior)</option>
             <option value="10x15">PDF já está em 10x15 cm (apenas aplicar cabeçalho/agrupar)</option>
           </select>
         </div>
         <div>
-          <label for="mkt-formato-saida">Formato de saída pretendido</label>
+          <label for="mkt-formato-saida">Formato de saída desejado</label>
           <select id="mkt-formato-saida">
             <option value="pdf-10x15">PDF Térmica 10x15 cm (1 etiqueta por página)</option>
             <option value="pdf-a4-4">PDF Folha A4 (agrupar 4 etiquetas por página)</option>
-            <option value="zpl">Ficheiro ZPL / TXT atualizado (mantém qualidade térmica nativa)</option>
+            <option value="zpl">Arquivo ZPL / TXT atualizado (mantém qualidade térmica nativa)</option>
           </select>
         </div>
       </div>
 
       <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-        <strong>Clique aqui ou arraste os seus ficheiros (.zpl, .txt, .pdf ou .zip)</strong>
-        <span>Pode selecionar vários ficheiros em simultâneo</span>
+        <strong>Clique aqui ou arraste seus arquivos (.zpl, .txt, .pdf ou .zip)</strong>
+        <span>Você pode selecionar vários arquivos ao mesmo tempo</span>
         <input type="file" id="file-input" multiple accept=".zpl,.txt,.pdf,.zip" style="display:none" />
       </div>
 
       <div id="mkt-status" class="status-msg"></div>
 
       <div class="actions-bar">
-        <button class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Transferir Etiquetas</button>
-        <button class="btn btn-outline" onclick="limparArquivosMkt()">Limpar Ficheiros</button>
+        <button class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar Etiquetas</button>
+        <button class="btn btn-outline" onclick="limparArquivosMkt()">Limpar Arquivos</button>
       </div>
     </div>
   </section>
@@ -364,12 +364,12 @@
   <section id="aba-correios" class="panel">
     <div class="card">
       <h2>Gerador de Etiqueta de Envio + Declaração de Conteúdo (Correios)</h2>
-      <p class="sub">Preencha o CEP para autocompletar a morada e gere a etiqueta 10x15 cm ou A4 pronta a imprimir.</p>
+      <p class="sub">Preencha o CEP para autocompletar o endereço e gere a etiqueta 10x15 cm ou A4 pronta para imprimir.</p>
 
       <div class="switch-box">
         <div>
           <strong>Exibir identificação e quantidade do produto no cabeçalho da etiqueta</strong>
-          <small>Imprime no topo da etiqueta o resumo do item e quantidade para conferência antes da expedição.</small>
+          <small>Imprime no topo da etiqueta o resumo do item e quantidade para conferência antes da postagem.</small>
         </div>
         <input type="checkbox" id="cor-show-header" checked onchange="atualizarPreviewCorreios()" />
       </div>
@@ -391,7 +391,7 @@
           <h3 style="margin-top:0; font-size:0.98rem;">Dados do Remetente</h3>
           <div style="margin-bottom:8px;">
             <label>Nome / Razão Social</label>
-            <input type="text" id="rem-nome" placeholder="O seu Nome ou Empresa" oninput="atualizarPreviewCorreios()" />
+            <input type="text" id="rem-nome" placeholder="Seu Nome ou Empresa" oninput="atualizarPreviewCorreios()" />
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <div>
@@ -407,7 +407,7 @@
               <span id="rem-doc-feedback" class="doc-feedback"></span>
             </div>
             <div>
-              <label>CEP (pesquisa automática)</label>
+              <label>CEP (busca automática)</label>
               <input type="text" id="rem-cep" placeholder="00000-000" onblur="buscarCep('rem')" />
             </div>
           </div>
@@ -452,7 +452,7 @@
               <span id="dest-doc-feedback" class="doc-feedback"></span>
             </div>
             <div>
-              <label>CEP (pesquisa automática)</label>
+              <label>CEP (busca automática)</label>
               <input type="text" id="dest-cep" placeholder="00000-000" onblur="buscarCep('dest')" />
             </div>
           </div>
@@ -498,8 +498,8 @@
       </div>
 
       <div class="actions-bar">
-        <button class="btn btn-primary" onclick="baixarPdfCorreios()">Transferir PDF 10x15 cm (Etiqueta + Declaração)</button>
-        <button class="btn btn-success" onclick="window.print()">Imprimir Diretamente</button>
+        <button class="btn btn-primary" onclick="baixarPdfCorreios()">Baixar PDF 10x15 cm (Etiqueta + Declaração)</button>
+        <button class="btn btn-success" onclick="window.print()">Imprimir Direto</button>
       </div>
 
       <!-- PRÉ-VISUALIZAÇÃO -->
@@ -659,7 +659,7 @@
       feedback.className = 'doc-feedback valid';
     } else if (digits.length < 11) {
       input.classList.remove('doc-valid', 'doc-invalid');
-      feedback.textContent = 'Introduza os 11 dígitos do CPF ou 14 do CNPJ';
+      feedback.textContent = 'Digite os 11 dígitos do CPF ou 14 do CNPJ';
       feedback.className = 'doc-feedback';
     }
 
@@ -689,7 +689,7 @@
     } else {
       input.classList.remove('doc-valid');
       input.classList.add('doc-invalid');
-      feedback.textContent = `${rotulo} inválido — confirme os dígitos`;
+      feedback.textContent = `${rotulo} inválido — confira os dígitos`;
       feedback.className = 'doc-feedback invalid';
     }
   }
@@ -712,7 +712,7 @@
 
   function adicionarArquivos(fileList) {
     for (const f of fileList) arquivosSelecionados.push(f);
-    mostrarStatusMkt(`${arquivosSelecionados.length} ficheiro(s) carregado(s) pronto(s) para processamento.`);
+    mostrarStatusMkt(`${arquivosSelecionados.length} arquivo(s) carregado(s) pronto(s) para processamento.`);
   }
 
   function limparArquivosMkt() {
@@ -731,7 +731,7 @@
     return /(~DG|\^XA)/i.test(String(texto || ''));
   }
 
-  // Expande compressão ASCII padrão de gráficos ZPL (~DG)
+  // Expande compressão ASCII padrão de gráficos ZPL (~DG) com alinhamento estrito por linha
   function expandirDadosZPL(rawDados, alturaLinhas, rowBytes) {
     const clean = String(rawDados || '').replace(/[\r\n\s]/g, '');
     const totalEsperado = alturaLinhas * rowBytes;
@@ -814,7 +814,6 @@
     return bytes.slice(0, totalEsperado);
   }
 
-  // Extrai gráficos ~DG de forma tolerante
   function extrairGraficosDG(zplCompleto) {
     const graficos = {};
     const texto = String(zplCompleto || '');
@@ -825,7 +824,7 @@
       const nomeRaw = m[1].toUpperCase();
       const nomeCurto = nomeRaw.split(':').pop();
       const totalBytes = Number(m[2]) || 0;
-      const rowBytes = Number(m[3]) || 1;
+      const rowBytes = Math.max(1, Number(m[3]) || 1);
       const rawDados = m[4] || '';
 
       const alturaLinhas = Math.max(1, Math.round(totalBytes / rowBytes));
@@ -836,10 +835,9 @@
       graphicCanvas.width = larguraPx;
       graphicCanvas.height = alturaLinhas;
       const gCtx = graphicCanvas.getContext('2d');
-      gCtx.fillStyle = '#ffffff';
-      gCtx.fillRect(0, 0, larguraPx, alturaLinhas);
+      gCtx.imageSmoothingEnabled = false;
 
-      const imgData = gCtx.getImageData(0, 0, larguraPx, alturaLinhas);
+      const imgData = gCtx.createImageData(larguraPx, alturaLinhas);
       const data = imgData.data;
 
       let byteIdx = 0;
@@ -896,6 +894,7 @@
     canvas.width = 600;
     canvas.height = 900;
     const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -935,10 +934,10 @@
         const wScaled = gCanvas.width * mx;
         const hScaled = gCanvas.height * my;
         const fitScale = Math.min(areaLargura / wScaled, areaAltura / hScaled);
-        const drawW = Math.max(10, wScaled * fitScale);
-        const drawH = Math.max(10, hScaled * fitScale);
-        const drawX = 10 + (areaLargura - drawW) / 2;
-        const drawY = yCursor;
+        const drawW = Math.max(10, Math.round(wScaled * fitScale));
+        const drawH = Math.max(10, Math.round(hScaled * fitScale));
+        const drawX = Math.round(10 + (areaLargura - drawW) / 2);
+        const drawY = Math.round(yCursor);
 
         ctx.drawImage(gCanvas, drawX, drawY, drawW, drawH);
         desenhouAlgo = true;
@@ -1035,11 +1034,11 @@
 
   async function processarMarketplaces() {
     if (!arquivosSelecionados.length) {
-      mostrarStatusMkt('Selecione ou arraste pelo menos um ficheiro (.zpl, .txt, .pdf ou .zip).');
+      mostrarStatusMkt('Selecione ou arraste pelo menos um arquivo (.zpl, .txt, .pdf ou .zip).');
       return;
     }
 
-    mostrarStatusMkt('A ler ficheiros e a extrair conteúdo...');
+    mostrarStatusMkt('Lendo arquivos e extraindo conteúdo...');
     const incluirCabecalho = document.getElementById('mkt-show-header').checked;
     const prodNome = document.getElementById('mkt-prod-nome').value.trim();
     const prodQtd = document.getElementById('mkt-prod-qtd').value.trim();
@@ -1051,7 +1050,7 @@
       extraido = await extrairArquivosDeEntrada(arquivosSelecionados);
     } catch (err) {
       console.error(err);
-      mostrarStatusMkt('Erro ao ler o ficheiro enviado. Verifique se o .ZIP não está corrompido.');
+      mostrarStatusMkt('Erro ao ler o arquivo enviado. Verifique se o .ZIP não está corrompido.');
       return;
     }
 
@@ -1059,7 +1058,7 @@
 
     if (formatoSaida === 'zpl') {
       if (!zpls.length) {
-        mostrarStatusMkt('Nenhum conteúdo ZPL/TXT foi encontrado dentro do ficheiro enviado.');
+        mostrarStatusMkt('Nenhum conteúdo ZPL/TXT foi encontrado dentro do arquivo enviado.');
         return;
       }
       const zplFinal = zpls
@@ -1072,7 +1071,7 @@
         'etiquetas-atualizadas.zpl'
       );
       mostrarStatusMkt(
-        `Concluído! ${qtdEtiquetas} etiqueta(s) ZPL processada(s) e transferida(s) em .zpl.`
+        `Concluído! ${qtdEtiquetas} etiqueta(s) ZPL processada(s) e baixada(s) em .zpl.`
       );
       return;
     }
@@ -1198,7 +1197,7 @@
     baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
     const resumoDG = infoGraficos.length
       ? infoGraficos.map(g => `${g.larguraPx}x${g.alturaLinhas}px (${g.totalBytes}B)`).join(', ')
-      : 'nenhum ~DG detetado';
+      : 'nenhum ~DG detectado';
     mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em PDF | Gráficos ~DG: ${resumoDG}.`);
   }
 
