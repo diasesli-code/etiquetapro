@@ -973,7 +973,7 @@
       if (ch === ',') {
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let r = 0; r < vezes && outPos < totalEsperado; r++) gravarLinha(linhaAtual); linhaAtual = [];
+        for (let r = 0; r < vezes && outPos < totalEsperado; r++) { gravarLinha(linhaAtual); linhaAtual = []; }
         idx++; continue;
       }
       if (/[0-9A-Fa-f]/.test(ch) && idx + 1 < clean.length && /[0-9A-Fa-f]/.test(clean[idx + 1])) {
@@ -1516,7 +1516,106 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Recorta cada etiqueta individualmente e gera 1 página 100x150 mm por etiqueta
+  // Detecta exatamente os blocos de etiquetas separando por colunas e linhas em branco
+  function detectarCaixasEtiquetasNoCanvas(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+
+    const ehPixelEscuro = (x, y) => {
+      const idx = (y * w + x) * 4;
+      return imgData[idx] < 230 || imgData[idx + 1] < 230 || imgData[idx + 2] < 230;
+    };
+
+    // 1. Procura faixas horizontais (linhas de etiquetas)
+    const rowHasInk = new Uint8Array(h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x += 2) {
+        if (ehPixelEscuro(x, y)) {
+          rowHasInk[y] = 1;
+          break;
+        }
+      }
+    }
+
+    const rowBands = [];
+    let inRow = false, rStart = 0, whiteGapY = 0;
+    for (let y = 0; y < h; y++) {
+      if (rowHasInk[y]) {
+        if (!inRow) { inRow = true; rStart = y; }
+        whiteGapY = 0;
+      } else if (inRow) {
+        whiteGapY++;
+        if (whiteGapY >= 24) {
+          if (y - whiteGapY - rStart > 80) rowBands.push({ y1: rStart, y2: y - whiteGapY });
+          inRow = false;
+        }
+      }
+    }
+    if (inRow && h - rStart > 80) rowBands.push({ y1: rStart, y2: h - 1 });
+
+    // 2. Dentro de cada faixa horizontal, procura colunas verticais separadas por espaço branco
+    const boxes = [];
+    for (const rb of rowBands) {
+      const colHasInk = new Uint8Array(w);
+      for (let x = 0; x < w; x++) {
+        for (let y = rb.y1; y <= rb.y2; y += 2) {
+          if (ehPixelEscuro(x, y)) {
+            colHasInk[x] = 1;
+            break;
+          }
+        }
+      }
+
+      let inCol = false, cStart = 0, whiteGapX = 0;
+      for (let x = 0; x < w; x++) {
+        if (colHasInk[x]) {
+          if (!inCol) { inCol = true; cStart = x; }
+          whiteGapX = 0;
+        } else if (inCol) {
+          whiteGapX++;
+          if (whiteGapX >= 14) {
+            if (x - whiteGapX - cStart > 80) {
+              boxes.push({ x1: cStart, y1: rb.y1, x2: x - whiteGapX, y2: rb.y2 });
+            }
+            inCol = false;
+          }
+        }
+      }
+      if (inCol && w - cStart > 80) {
+        boxes.push({ x1: cStart, y1: rb.y1, x2: w - 1, y2: rb.y2 });
+      }
+    }
+
+    // 3. Ajusta topo e base exatos dentro de cada caixa
+    return boxes.map(b => {
+      let top = b.y1, bottom = b.y2;
+      for (let y = b.y1; y <= b.y2; y++) {
+        let found = false;
+        for (let x = b.x1; x <= b.x2; x += 2) {
+          if (ehPixelEscuro(x, y)) { found = true; break; }
+        }
+        if (found) { top = y; break; }
+      }
+      for (let y = b.y2; y >= top; y--) {
+        let found = false;
+        for (let x = b.x1; x <= b.x2; x += 2) {
+          if (ehPixelEscuro(x, y)) { found = true; break; }
+        }
+        if (found) { bottom = y; break; }
+      }
+      const pad = 8;
+      return {
+        x: Math.max(0, b.x1 - pad),
+        y: Math.max(0, top - pad),
+        w: Math.min(w, b.x2 + pad) - Math.max(0, b.x1 - pad),
+        h: Math.min(h, bottom + pad) - Math.max(0, top - pad)
+      };
+    });
+  }
+
+  // Recorta cada etiqueta individualmente pelos limites reais e gera 1 página 100x150 mm por etiqueta
   async function extrairPaginasMercadoLivre(pdfBuffers, modoLayout) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 150], compress: true });
@@ -1539,7 +1638,7 @@
           continue;
         }
 
-        const vp = jsPage.getViewport({ scale: 2.5 });
+        const vp = jsPage.getViewport({ scale: 2.8 });
         const fullC = document.createElement('canvas');
         fullC.width = Math.round(vp.width);
         fullC.height = Math.round(vp.height);
@@ -1548,68 +1647,54 @@
         fCtx.fillRect(0, 0, fullC.width, fullC.height);
         await jsPage.render({ canvasContext: fCtx, viewport: vp }).promise;
 
-        const cols = modoLayout === '10x15' ? 1 : (fullC.width > fullC.height * 1.15 ? 3 : 2);
-        const rows = modoLayout === '10x15' ? 1 : (modoLayout === 'a4-2' ? 2 : (cols === 3 ? 1 : 2));
-
-        const colW = fullC.width / cols;
-        const rowH = fullC.height / rows;
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const sx = Math.round(c * colW);
-            const sy = Math.round(r * rowH);
-            const sw = Math.max(10, Math.round(colW));
-            const sh = Math.max(10, Math.round(rowH));
-
-            const cropC = document.createElement('canvas');
-            cropC.width = sw;
-            cropC.height = sh;
-            const cCtx = cropC.getContext('2d', { alpha: false });
-            cCtx.fillStyle = '#ffffff';
-            cCtx.fillRect(0, 0, sw, sh);
-            cCtx.drawImage(fullC, sx, sy, sw, sh, 0, 0, sw, sh);
-
-            const amostra = cCtx.getImageData(0, 0, Math.min(sw, 120), Math.min(sh, 120)).data;
-            let temConteudo = false;
-            for (let k = 0; k < amostra.length; k += 16) {
-              if (amostra[k] < 245 || amostra[k + 1] < 245 || amostra[k + 2] < 245) {
-                temConteudo = true;
-                break;
-              }
-            }
-            if (!temConteudo) continue;
-
-            const dataUrl = cropC.toDataURL('image/png');
-            if (totalLabels > 0) doc.addPage([100, 150], 'portrait');
-            doc.setFillColor(255, 255, 255);
-            doc.rect(0, 0, 100, 150, 'F');
-
-            const margin = 2.0;
-            const availW = 100 - margin * 2;
-            const availH = 150 - margin * 2;
-            const props = doc.getImageProperties(dataUrl);
-            const scale = Math.min(availW / props.width, availH / props.height);
-            const dW = props.width * scale;
-            const dH = props.height * scale;
-
-            doc.addImage(
-              dataUrl,
-              'PNG',
-              margin + (availW - dW) / 2,
-              margin + (availH - dH) / 2,
-              dW,
-              dH,
-              undefined,
-              'FAST'
-            );
-
-            totalLabels++;
-            previas.push({
-              dataUrl,
-              headerText: '',
-              orderId: `Pág ${p} · Etq #${totalLabels}`
-            });
+        let caixas = [];
+        if (modoLayout === '10x15') {
+          caixas = [{ x: 0, y: 0, w: fullC.width, h: fullC.height }];
+        } else {
+          caixas = detectarCaixasEtiquetasNoCanvas(fullC);
+          if (!caixas.length) {
+            caixas = [{ x: 0, y: 0, w: fullC.width, h: fullC.height }];
           }
+        }
+
+        for (const box of caixas) {
+          const cropC = document.createElement('canvas');
+          cropC.width = Math.max(10, box.w);
+          cropC.height = Math.max(10, box.h);
+          const cCtx = cropC.getContext('2d', { alpha: false });
+          cCtx.fillStyle = '#ffffff';
+          cCtx.fillRect(0, 0, cropC.width, cropC.height);
+          cCtx.drawImage(fullC, box.x, box.y, box.w, box.h, 0, 0, cropC.width, cropC.height);
+
+          const dataUrl = cropC.toDataURL('image/png');
+          if (totalLabels > 0) doc.addPage([100, 150], 'portrait');
+          doc.setFillColor(255, 255, 255);
+          doc.rect(0, 0, 100, 150, 'F');
+
+          const margin = 2.5;
+          const availW = 100 - margin * 2;
+          const availH = 150 - margin * 2;
+          const scale = Math.min(availW / cropC.width, availH / cropC.height);
+          const dW = cropC.width * scale;
+          const dH = cropC.height * scale;
+
+          doc.addImage(
+            dataUrl,
+            'PNG',
+            margin + (availW - dW) / 2,
+            margin + (availH - dH) / 2,
+            dW,
+            dH,
+            undefined,
+            'FAST'
+          );
+
+          totalLabels++;
+          previas.push({
+            dataUrl,
+            headerText: '',
+            orderId: `Pág ${p} · Etq #${totalLabels}`
+          });
         }
       }
     }
