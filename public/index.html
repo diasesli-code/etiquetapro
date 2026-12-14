@@ -208,6 +208,34 @@
     }
     .status-msg.show { display: block; }
 
+    .mkt-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .mkt-preview-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .mkt-preview-card img {
+      width: 100%;
+      height: auto;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      image-rendering: pixelated;
+    }
+    .mkt-preview-card span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
     table.itens-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     table.itens-table th, table.itens-table td {
       border-bottom: 1px solid var(--border);
@@ -352,6 +380,7 @@
       </div>
 
       <div id="mkt-status" class="status-msg"></div>
+      <div id="mkt-preview-grid" class="mkt-preview-grid"></div>
 
       <div class="actions-bar">
         <button class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar Etiquetas</button>
@@ -719,6 +748,7 @@
     arquivosSelecionados = [];
     fileInput.value = '';
     mostrarStatusMkt('');
+    document.getElementById('mkt-preview-grid').innerHTML = '';
   }
 
   function mostrarStatusMkt(msg) {
@@ -727,11 +757,22 @@
     el.classList.toggle('show', Boolean(msg));
   }
 
+  function renderizarPreviaMkt(itensPng) {
+    const grid = document.getElementById('mkt-preview-grid');
+    grid.innerHTML = '';
+    itensPng.forEach((dataUrl, idx) => {
+      const card = document.createElement('div');
+      card.className = 'mkt-preview-card';
+      card.innerHTML = `<img src="${dataUrl}" alt="Etiqueta ${idx + 1}" /><span>Etiqueta ${idx + 1}</span>`;
+      grid.appendChild(card);
+    });
+  }
+
   function pareceConteudoZPL(texto) {
     return /(~DG|\^XA)/i.test(String(texto || ''));
   }
 
-  // Expande compressão ASCII padrão de gráficos ZPL (~DG) com alinhamento estrito por linha
+  // Expande compressão ASCII padrão de gráficos ZPL (~DG) incluindo Z = 400
   function expandirDadosZPL(rawDados, alturaLinhas, rowBytes) {
     const clean = String(rawDados || '').replace(/[\r\n\s]/g, '');
     const totalEsperado = alturaLinhas * rowBytes;
@@ -741,7 +782,7 @@
       g: 1, h: 2, i: 3, j: 4, k: 5, l: 6, m: 7, n: 8, o: 9,
       p: 10, q: 11, r: 12, s: 13, t: 14, u: 15, v: 16, w: 17, x: 18, y: 19, z: 20,
       G: 20, H: 40, I: 60, J: 80, K: 100, L: 120, M: 140, N: 160, O: 180,
-      P: 200, Q: 220, R: 240, S: 260, T: 280, U: 300, V: 320, W: 340, X: 360, Y: 380
+      P: 200, Q: 220, R: 240, S: 260, T: 280, U: 300, V: 320, W: 340, X: 360, Y: 380, Z: 400
     };
 
     let idx = 0;
@@ -1039,6 +1080,8 @@
     }
 
     mostrarStatusMkt('Lendo arquivos e extraindo conteúdo...');
+    document.getElementById('mkt-preview-grid').innerHTML = '';
+
     const incluirCabecalho = document.getElementById('mkt-show-header').checked;
     const prodNome = document.getElementById('mkt-prod-nome').value.trim();
     const prodQtd = document.getElementById('mkt-prod-qtd').value.trim();
@@ -1083,6 +1126,7 @@
     const W10 = 283.46;
     const H15 = 425.20;
     const paginas10x15 = [];
+    const previasPng = [];
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
     let infoGraficos = [];
 
@@ -1099,6 +1143,7 @@
           const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG, incluirCabecalho, textoHeader);
           const pngImage = await docSaida.embedPng(pngDataUrl);
           paginas10x15.push({ pngImage, isZplPng: true });
+          previasPng.push(pngDataUrl);
         }
       }
     }
@@ -1195,6 +1240,8 @@
 
     const pdfBytes = await docSaida.save();
     baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
+    if (previasPng.length) renderizarPreviaMkt(previasPng);
+
     const resumoDG = infoGraficos.length
       ? infoGraficos.map(g => `${g.larguraPx}x${g.alturaLinhas}px (${g.totalBytes}B)`).join(', ')
       : 'nenhum ~DG detectado';
