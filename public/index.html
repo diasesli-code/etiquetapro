@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (sem folha de controle), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm (1 por folha, sem folha de controle), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Alinha etiquetas do Mercado Livre em PDF 10×15 cm (ignorando a folha de controle) e processa PDFs da Shopee, ZPL/TXT e ZIP.</p>
+        <p class="sub">Alinha etiquetas do Mercado Livre em PDF 10×15 cm (1 por folha, ignorando a folha de controle) e processa PDFs da Shopee, ZPL/TXT e ZIP.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (Alinhamento 10×15 + Sem folha de controle)</span>
+          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Sem folha de controle)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -470,7 +470,7 @@
             <label for="mkt-layout-entrada">Tipo / Layout de Entrada</label>
             <select id="mkt-layout-entrada">
               <option value="auto">Detectar automaticamente (Mercado Livre, Shopee Checklist, ZPL, ZIP ou A4)</option>
-              <option value="ml-grid">Mercado Livre PDF (grade 2×2 → 10×15 cm, sem folha de controle)</option>
+              <option value="ml-grid">Mercado Livre PDF (1 etiqueta por folha 10×15, sem folha de controle)</option>
               <option value="shopee-checklist">PDF Shopee com Checklist (recorte 10×15 + itens/kits)</option>
               <option value="zpl-txt">ZPL / TXT / ZIP (converter código ZPL para PDF 10×15)</option>
               <option value="a4-2">PDF A4 com 2 etiquetas por folha (superior/inferior)</option>
@@ -973,7 +973,7 @@
       if (ch === ',') {
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let r = 0; r < vezes && outPos < totalEsperado; r++) { gravarLinha(linhaAtual); linhaAtual = []; }
+        for (let r = 0; r < vezes && outPos < totalEsperado; r++) gravarLinha(linhaAtual); linhaAtual = [];
         idx++; continue;
       }
       if (/[0-9A-Fa-f]/.test(ch) && idx + 1 < clean.length && /[0-9A-Fa-f]/.test(clean[idx + 1])) {
@@ -1516,110 +1516,111 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Renderiza cada recorte de grade (2x2 ou 2-up) em canvas 10x15 para prévia e impressão
+  // Recorta cada etiqueta individualmente e gera 1 página 100x150 mm por etiqueta
   async function extrairPaginasMercadoLivre(pdfBuffers, modoLayout) {
-    const { PDFDocument } = PDFLib;
-    const docSaida = await PDFDocument.create();
-    const W10 = 283.46, H15 = 425.20;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 150], compress: true });
     const previas = [];
     let paginasIgnoradas = 0;
+    let totalLabels = 0;
 
     for (const buf of pdfBuffers) {
       const copyBuf = buf.slice(0);
-      const srcDoc = await PDFDocument.load(copyBuf);
-      const total = srcDoc.getPageCount();
+      if (!pdfjsLib) continue;
 
-      let jsPdfDoc = null;
-      if (pdfjsLib) {
-        jsPdfDoc = await pdfjsLib.getDocument({ data: copyBuf.slice(0) }).promise;
-      }
+      const jsPdfDoc = await pdfjsLib.getDocument({ data: copyBuf }).promise;
+      const total = jsPdfDoc.numPages;
 
-      for (let i = 0; i < total; i++) {
-        if (jsPdfDoc) {
-          const jsPage = await jsPdfDoc.getPage(i + 1);
-          const tc = await jsPage.getTextContent();
-          if (paginaEhFolhaControleML(tc.items || [])) {
-            paginasIgnoradas++;
-            continue;
-          }
+      for (let p = 1; p <= total; p++) {
+        const jsPage = await jsPdfDoc.getPage(p);
+        const tc = await jsPage.getTextContent();
+        if (paginaEhFolhaControleML(tc.items || [])) {
+          paginasIgnoradas++;
+          continue;
         }
 
-        const srcPage = srcDoc.getPage(i);
-        const { width, height } = srcPage.getSize();
-        const isA4 = width > 500 && height > 700;
+        const vp = jsPage.getViewport({ scale: 2.5 });
+        const fullC = document.createElement('canvas');
+        fullC.width = Math.round(vp.width);
+        fullC.height = Math.round(vp.height);
+        const fCtx = fullC.getContext('2d', { alpha: false });
+        fCtx.fillStyle = '#ffffff';
+        fCtx.fillRect(0, 0, fullC.width, fullC.height);
+        await jsPage.render({ canvasContext: fCtx, viewport: vp }).promise;
 
-        let boxes = [{ left: 0, bottom: 0, right: width, top: height }];
-        if (modoLayout === '10x15' || !isA4) {
-          boxes = [{ left: 0, bottom: 0, right: width, top: height }];
-        } else if (modoLayout === 'a4-2') {
-          boxes = [
-            { left: 0, bottom: height / 2, right: width, top: height },
-            { left: 0, bottom: 0, right: width, top: height / 2 }
-          ];
-        } else {
-          // Grade 2x2 (4 etiquetas por folha: sup. esq., sup. dir., inf. esq., inf. dir.)
-          boxes = [
-            { left: 0, bottom: height / 2, right: width / 2, top: height },
-            { left: width / 2, bottom: height / 2, right: width, top: height },
-            { left: 0, bottom: 0, right: width / 2, top: height / 2 },
-            { left: width / 2, bottom: 0, right: width, top: height / 2 }
-          ];
-        }
+        const cols = modoLayout === '10x15' ? 1 : (fullC.width > fullC.height * 1.15 ? 3 : 2);
+        const rows = modoLayout === '10x15' ? 1 : (modoLayout === 'a4-2' ? 2 : (cols === 3 ? 1 : 2));
 
-        for (let bIdx = 0; bIdx < boxes.length; bIdx++) {
-          const box = boxes[bIdx];
-          const [emb] = await docSaida.embedPages([srcPage], [box]);
-          const page = docSaida.addPage([W10, H15]);
-          const padX = 6, padY = 6;
-          const availW = W10 - padX * 2;
-          const availH = H15 - padY * 2;
-          const scale = Math.min(availW / emb.width, availH / emb.height);
-          const dW = emb.width * scale;
-          const dH = emb.height * scale;
+        const colW = fullC.width / cols;
+        const rowH = fullC.height / rows;
 
-          page.drawPage(emb, {
-            x: padX + (availW - dW) / 2,
-            y: padY + (availH - dH) / 2,
-            width: dW,
-            height: dH
-          });
-
-          if (jsPdfDoc) {
-            const jsPage = await jsPdfDoc.getPage(i + 1);
-            const vp = jsPage.getViewport({ scale: 1.5 });
-            const fullC = document.createElement('canvas');
-            fullC.width = Math.round(vp.width);
-            fullC.height = Math.round(vp.height);
-            const fCtx = fullC.getContext('2d');
-            fCtx.fillStyle = '#ffffff';
-            fCtx.fillRect(0, 0, fullC.width, fullC.height);
-            await jsPage.render({ canvasContext: fCtx, viewport: vp }).promise;
-
-            const sx = (box.left / width) * fullC.width;
-            const sy = ((height - box.top) / height) * fullC.height;
-            const sw = ((box.right - box.left) / width) * fullC.width;
-            const sh = ((box.top - box.bottom) / height) * fullC.height;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const sx = Math.round(c * colW);
+            const sy = Math.round(r * rowH);
+            const sw = Math.max(10, Math.round(colW));
+            const sh = Math.max(10, Math.round(rowH));
 
             const cropC = document.createElement('canvas');
-            cropC.width = Math.max(10, Math.round(sw));
-            cropC.height = Math.max(10, Math.round(sh));
-            const cCtx = cropC.getContext('2d');
+            cropC.width = sw;
+            cropC.height = sh;
+            const cCtx = cropC.getContext('2d', { alpha: false });
             cCtx.fillStyle = '#ffffff';
-            cCtx.fillRect(0, 0, cropC.width, cropC.height);
-            cCtx.drawImage(fullC, sx, sy, sw, sh, 0, 0, cropC.width, cropC.height);
+            cCtx.fillRect(0, 0, sw, sh);
+            cCtx.drawImage(fullC, sx, sy, sw, sh, 0, 0, sw, sh);
 
+            const amostra = cCtx.getImageData(0, 0, Math.min(sw, 120), Math.min(sh, 120)).data;
+            let temConteudo = false;
+            for (let k = 0; k < amostra.length; k += 16) {
+              if (amostra[k] < 245 || amostra[k + 1] < 245 || amostra[k + 2] < 245) {
+                temConteudo = true;
+                break;
+              }
+            }
+            if (!temConteudo) continue;
+
+            const dataUrl = cropC.toDataURL('image/png');
+            if (totalLabels > 0) doc.addPage([100, 150], 'portrait');
+            doc.setFillColor(255, 255, 255);
+            doc.rect(0, 0, 100, 150, 'F');
+
+            const margin = 2.0;
+            const availW = 100 - margin * 2;
+            const availH = 150 - margin * 2;
+            const props = doc.getImageProperties(dataUrl);
+            const scale = Math.min(availW / props.width, availH / props.height);
+            const dW = props.width * scale;
+            const dH = props.height * scale;
+
+            doc.addImage(
+              dataUrl,
+              'PNG',
+              margin + (availW - dW) / 2,
+              margin + (availH - dH) / 2,
+              dW,
+              dH,
+              undefined,
+              'FAST'
+            );
+
+            totalLabels++;
             previas.push({
-              dataUrl: cropC.toDataURL('image/png'),
+              dataUrl,
               headerText: '',
-              orderId: `Pág ${i + 1} · #${bIdx + 1}`
+              orderId: `Pág ${p} · Etq #${totalLabels}`
             });
           }
         }
       }
     }
 
-    const pdfBytes = await docSaida.save();
-    return { pdfBytes, totalLabels: docSaida.getPageCount(), previas, paginasIgnoradas };
+    const pdfOutput = doc.output('arraybuffer');
+    return {
+      pdfBytes: new Uint8Array(pdfOutput),
+      totalLabels,
+      previas,
+      paginasIgnoradas
+    };
   }
 
   async function processarMarketplaces() {
@@ -1695,7 +1696,6 @@
       }
     }
 
-    // Fluxo Mercado Livre / PDFs em grade -> 10x15 cm (ignorando folha de controle)
     const mlRes = await extrairPaginasMercadoLivre(pdfBuffers, layoutEntrada);
     setProgressoMkt(80, true);
 
