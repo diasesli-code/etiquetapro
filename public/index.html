@@ -364,7 +364,7 @@
         break-after: page;
         overflow: hidden;
         box-sizing: border-box;
-        padding: 2mm 3mm;
+        padding: 1mm;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (1 por folha, sem folha de controle), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm (compactado e expandido), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Alinha etiquetas do Mercado Livre em PDF 10×15 cm (1 por folha, ignorando a folha de controle) e processa PDFs da Shopee, ZPL/TXT e ZIP.</p>
+        <p class="sub">Compacta espaços verticais internos, expande nas laterais em 10×15 cm e ignora a folha de controle do Mercado Livre.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Sem folha de controle)</span>
+          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Compactado)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -973,7 +973,7 @@
       if (ch === ',') {
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let r = 0; r < vezes && outPos < totalEsperado; r++) { gravarLinha(linhaAtual); linhaAtual = []; }
+        for (let r = 0; r < vezes && outPos < totalEsperado; r++) gravarLinha(linhaAtual); linhaAtual = [];
         idx++; continue;
       }
       if (/[0-9A-Fa-f]/.test(ch) && idx + 1 < clean.length && /[0-9A-Fa-f]/.test(clean[idx + 1])) {
@@ -1479,25 +1479,25 @@
       doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, 100, 150, 'F');
 
-      let yTop = 1.5;
+      let yTop = 1.0;
       if (incluirCabecalho && item.headerText) {
         doc.setFillColor(248, 250, 252);
-        doc.rect(2.5, 2.2, 93.5, 7.5, 'F');
+        doc.rect(1.5, 1.5, 97.0, 7.5, 'F');
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.35);
-        doc.rect(2.5, 2.2, 93.5, 7.5, 'S');
+        doc.rect(1.5, 1.5, 97.0, 7.5, 'S');
         doc.setTextColor(0, 0, 0);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
-        const linhasHdr = doc.splitTextToSize(item.headerText, 90).slice(0, 2);
-        doc.text(linhasHdr, 4.0, 5.2);
-        yTop = 11.2;
+        const linhasHdr = doc.splitTextToSize(item.headerText, 94).slice(0, 2);
+        doc.text(linhasHdr, 3.0, 4.5);
+        yTop = 10.2;
       }
 
       if (item.dataUrl) {
-        const marginX = incluirCabecalho && item.headerText ? 2.5 : 1.0;
+        const marginX = 0.8;
         const availW = 100 - marginX * 2;
-        const availH = 150 - yTop - 1.5;
+        const availH = 150 - yTop - 0.8;
         const props = doc.getImageProperties(item.dataUrl);
         const scale = Math.min(availW / props.width, availH / props.height);
         const dW = props.width * scale;
@@ -1509,14 +1509,86 @@
     doc.save(filename);
   }
 
-  // Identifica se uma página de PDF é a folha de controle/relação do Mercado Livre
   function paginaEhFolhaControleML(txtItems) {
     const joined = (txtItems || []).map(it => (it.str || '').trim()).join(' ');
     return /despachem\s+as\s+suas\s+vendas/i.test(joined) ||
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Detecta exatamente os blocos de etiquetas separando por colunas e linhas em branco
+  // Compacta espaços verticais brancos excessivos dentro de uma caixa de etiqueta (ex.: entre descrição/tesoura e código de barras)
+  function compactarEspacosVerticaisCanvas(cropCanvas) {
+    const w = cropCanvas.width;
+    const h = cropCanvas.height;
+    const ctx = cropCanvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+
+    const linhaTemTinta = (y) => {
+      for (let x = 0; x < w; x += 2) {
+        const idx = (y * w + x) * 4;
+        if (imgData[idx] < 235 || imgData[idx + 1] < 235 || imgData[idx + 2] < 235) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Identifica faixas de conteúdo e faixas em branco
+    const segmentos = [];
+    let atualTemTinta = linhaTemTinta(0);
+    let inicio = 0;
+
+    for (let y = 1; y < h; y++) {
+      const temTinta = linhaTemTinta(y);
+      if (temTinta !== atualTemTinta) {
+        segmentos.push({ temTinta: atualTemTinta, y1: inicio, y2: y - 1 });
+        inicio = y;
+        atualTemTinta = temTinta;
+      }
+    }
+    segmentos.push({ temTinta: atualTemTinta, y1: inicio, y2: h - 1 });
+
+    // Compacta espaços em branco internos para no máximo 8px (mantendo bordas externas bem justas)
+    const maxGapInterno = 8;
+    const partesParaDesenhar = [];
+    let alturaTotalCompactada = 0;
+
+    for (let i = 0; i < segmentos.length; i++) {
+      const seg = segmentos[i];
+      const segH = seg.y2 - seg.y1 + 1;
+      if (seg.temTinta) {
+        partesParaDesenhar.push({ sy: seg.y1, sh: segH, dy: alturaTotalCompactada, dh: segH });
+        alturaTotalCompactada += segH;
+      } else {
+        const ehExtremidade = (i === 0 || i === segmentos.length - 1);
+        if (!ehExtremidade && segH > maxGapInterno) {
+          partesParaDesenhar.push({
+            sy: seg.y1,
+            sh: segH,
+            dy: alturaTotalCompactada,
+            dh: maxGapInterno
+          });
+          alturaTotalCompactada += maxGapInterno;
+        } else if (!ehExtremidade) {
+          partesParaDesenhar.push({ sy: seg.y1, sh: segH, dy: alturaTotalCompactada, dh: segH });
+          alturaTotalCompactada += segH;
+        }
+      }
+    }
+
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = Math.max(20, alturaTotalCompactada);
+    const outCtx = out.getContext('2d', { alpha: false });
+    outCtx.fillStyle = '#ffffff';
+    outCtx.fillRect(0, 0, out.width, out.height);
+
+    for (const p of partesParaDesenhar) {
+      outCtx.drawImage(cropCanvas, 0, p.sy, w, p.sh, 0, p.dy, w, p.dh);
+    }
+
+    return out;
+  }
+
   function detectarCaixasEtiquetasNoCanvas(canvas) {
     const w = canvas.width;
     const h = canvas.height;
@@ -1528,7 +1600,6 @@
       return imgData[idx] < 230 || imgData[idx + 1] < 230 || imgData[idx + 2] < 230;
     };
 
-    // 1. Procura faixas horizontais (linhas de etiquetas)
     const rowHasInk = new Uint8Array(h);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x += 2) {
@@ -1555,7 +1626,6 @@
     }
     if (inRow && h - rStart > 80) rowBands.push({ y1: rStart, y2: h - 1 });
 
-    // 2. Dentro de cada faixa horizontal, procura colunas verticais separadas por espaço branco
     const boxes = [];
     for (const rb of rowBands) {
       const colHasInk = new Uint8Array(w);
@@ -1588,7 +1658,6 @@
       }
     }
 
-    // 3. Ajusta topo e base exatos dentro de cada caixa
     return boxes.map(b => {
       let top = b.y1, bottom = b.y2;
       for (let y = b.y1; y <= b.y2; y++) {
@@ -1605,7 +1674,7 @@
         }
         if (found) { bottom = y; break; }
       }
-      const pad = 8;
+      const pad = 4;
       return {
         x: Math.max(0, b.x1 - pad),
         y: Math.max(0, top - pad),
@@ -1615,7 +1684,6 @@
     });
   }
 
-  // Recorta cada etiqueta individualmente pelos limites reais e gera 1 página 100x150 mm por etiqueta
   async function extrairPaginasMercadoLivre(pdfBuffers, modoLayout) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 150], compress: true });
@@ -1638,7 +1706,7 @@
           continue;
         }
 
-        const vp = jsPage.getViewport({ scale: 2.8 });
+        const vp = jsPage.getViewport({ scale: 3.0 });
         const fullC = document.createElement('canvas');
         fullC.width = Math.round(vp.width);
         fullC.height = Math.round(vp.height);
@@ -1658,31 +1726,40 @@
         }
 
         for (const box of caixas) {
-          const cropC = document.createElement('canvas');
-          cropC.width = Math.max(10, box.w);
-          cropC.height = Math.max(10, box.h);
-          const cCtx = cropC.getContext('2d', { alpha: false });
-          cCtx.fillStyle = '#ffffff';
-          cCtx.fillRect(0, 0, cropC.width, cropC.height);
-          cCtx.drawImage(fullC, box.x, box.y, box.w, box.h, 0, 0, cropC.width, cropC.height);
+          const rawCrop = document.createElement('canvas');
+          rawCrop.width = Math.max(10, box.w);
+          rawCrop.height = Math.max(10, box.h);
+          const rCtx = rawCrop.getContext('2d', { alpha: false });
+          rCtx.fillStyle = '#ffffff';
+          rCtx.fillRect(0, 0, rawCrop.width, rawCrop.height);
+          rCtx.drawImage(fullC, box.x, box.y, box.w, box.h, 0, 0, rawCrop.width, rawCrop.height);
 
-          const dataUrl = cropC.toDataURL('image/png');
+          const compactC = modoLayout === '10x15' ? rawCrop : compactarEspacosVerticaisCanvas(rawCrop);
+          const dataUrl = compactC.toDataURL('image/png');
+
           if (totalLabels > 0) doc.addPage([100, 150], 'portrait');
           doc.setFillColor(255, 255, 255);
           doc.rect(0, 0, 100, 150, 'F');
 
-          const margin = 2.5;
-          const availW = 100 - margin * 2;
-          const availH = 150 - margin * 2;
-          const scale = Math.min(availW / cropC.width, availH / cropC.height);
-          const dW = cropC.width * scale;
-          const dH = cropC.height * scale;
+          // Expande mais nas laterais (margem lateral reduzida de 0.8mm) e aproveita bem a altura
+          const marginX = 0.8;
+          const marginY = 1.2;
+          const availW = 100 - marginX * 2;
+          const availH = 150 - marginY * 2;
+
+          const scaleX = availW / compactC.width;
+          const scaleY = availH / compactC.height;
+          // Permite leve expansão horizontal se o recorte for mais estreito, mantendo legibilidade sem distorcer
+          const scale = Math.min(scaleX * 1.04, scaleY);
+
+          const dW = Math.min(availW, compactC.width * scale);
+          const dH = Math.min(availH, compactC.height * scale);
 
           doc.addImage(
             dataUrl,
             'PNG',
-            margin + (availW - dW) / 2,
-            margin + (availH - dH) / 2,
+            marginX + (availW - dW) / 2,
+            marginY + (availH - dH) / 2,
             dW,
             dH,
             undefined,
