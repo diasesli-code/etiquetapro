@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Mantém uma linha pontilhada limpa na tesoura, sobe o bloco com "Envio", compacta espaços e expande nas laterais em 10×15 cm.</p>
+        <p class="sub">Centraliza na horizontal, expande nas laterais, ajusta a altura de forma proporcional e mantém uma linha pontilhada limpa na tesoura.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Linha da tesoura limpa)</span>
+          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Proporcional)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -1515,7 +1515,7 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Deixa apenas 1 linha pontilhada onde fica a tesoura, sobe o bloco com "Envio" e compacta espaços
+  // Centraliza na horizontal, deixa 1 linha pontilhada na tesoura e ajusta a altura para ficar proporcional
   function compactarEspacosCanvas(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
@@ -1553,7 +1553,6 @@
       return false;
     };
 
-    // Detecta linhas horizontais contínuas de 1 a 3px que duplicam borda junto à linha da tesoura
     const linhaEhBordaDupla = (y) => {
       let escuros = 0;
       for (let x = minX; x <= maxX; x++) {
@@ -1576,7 +1575,6 @@
     }
     segmentos.push({ temConteudo: atualTemConteudo, y1: inicio, y2: h - 1 });
 
-    // Remove bordas sólidas finas logo abaixo de um segmento curto (linha da tesoura)
     const segmentosFiltrados = segmentos.filter((seg, idx) => {
       const segH = seg.y2 - seg.y1 + 1;
       if (seg.temConteudo && segH <= 3 && linhaEhBordaDupla(seg.y1)) {
@@ -1771,14 +1769,15 @@
           doc.setFillColor(255, 255, 255);
           doc.rect(0, 0, 100, 150, 'F');
 
-          const marginX = 0.2;
-          const marginY = 0.3;
+          // Centraliza na horizontal e ajusta a altura para ficar mais proporcional na folha 100x150 mm
+          const marginX = 0.5;
+          const marginY = 3.0;
           const availW = 100 - marginX * 2;
           const availH = 150 - marginY * 2;
 
           const scaleX = availW / finalC.width;
           const scaleY = availH / finalC.height;
-          const scale = Math.min(scaleX * 1.15, scaleY);
+          const scale = Math.min(scaleX * 1.05, scaleY * 0.94);
 
           const dW = Math.min(availW, finalC.width * scale);
           const dH = Math.min(availH, finalC.height * scale);
