@@ -3,42 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtiquetaPro — Etiquetas de Envio 10x15, ZPL, Marketplaces e Correios | Jaraguá Hub</title>
-  <meta name="description" content="Gere etiquetas de envio 10x15 e A4 com Declaração de Conteúdo para Correios e converta etiquetas ZPL, TXT, ZIP e PDF do Mercado Livre, Shopee, Amazon, TikTok Shop e Magalu." />
+  <title>EtiquetaPro — Etiquetas de Envio 10x15, ZPL, PDF, ZIP e Correios | Jaraguá Hub</title>
+  <meta name="description" content="Converta e organize etiquetas de envio 10x15 e A4 em PDF, ZPL, TXT e ZIP de marketplaces e gere etiquetas com Declaração de Conteúdo para Correios." />
   <link rel="canonical" href="https://etiquetas.jaraguahub.com.br/" />
 
-  <!-- Bibliotecas Client-Side (Zero custo de servidor) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Bibliotecas Client-Side -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1e293b;
+      --text: #0f172a;
       --muted: #64748b;
       --primary: #0f172a;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --info: #2563eb;
       --success: #059669;
       --danger: #dc2626;
       --border: #e2e8f0;
-      --radius: 12px;
+      --radius: 14px;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
 
     header {
       background: var(--primary);
       color: #fff;
-      padding: 18px 20px;
+      padding: 16px 20px;
       border-bottom: 3px solid var(--accent);
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
     .header-inner {
-      max-width: 1120px;
+      max-width: 1200px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -46,32 +56,45 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    .brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
-    .brand span { font-size: 0.85rem; color: #cbd5e1; }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { font-size: 0.8rem; color: #cbd5e1; }
     .hub-link {
-      color: #93c5fd;
+      color: #fdba74;
       text-decoration: none;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      border: 1px solid rgba(147, 197, 253, 0.35);
+      border: 1px solid rgba(253, 186, 116, 0.35);
       padding: 6px 12px;
       border-radius: 8px;
     }
 
-    main { max-width: 1120px; margin: 24px auto; padding: 0 16px 48px; }
+    main { max-width: 1200px; margin: 22px auto; padding: 0 16px 48px; }
 
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .tab-btn {
-      padding: 14px 16px;
+      padding: 13px 16px;
       border: 2px solid var(--border);
       background: var(--card);
       border-radius: var(--radius);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--muted);
       cursor: pointer;
@@ -79,7 +102,7 @@
     }
     .tab-btn.active {
       border-color: var(--accent);
-      background: #eff6ff;
+      background: #fff7ed;
       color: var(--accent);
     }
 
@@ -94,105 +117,100 @@
       margin-bottom: 18px;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .card h2 { margin: 0 0 6px; font-size: 1.1rem; }
-    .card p.sub { margin: 0 0 16px; font-size: 0.88rem; color: var(--muted); }
+    .card h2 { margin: 0 0 4px; font-size: 1.1rem; font-weight: 800; }
+    .card p.sub { margin: 0 0 14px; font-size: 0.86rem; color: var(--muted); }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-    @media (max-width: 768px) {
-      .grid-2, .grid-3, .tabs { grid-template-columns: 1fr; }
-    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 900px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 768px) { .grid-2, .grid-3, .grid-4, .tabs { grid-template-columns: 1fr; } }
 
-    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
-    input[type="text"], input[type="number"], select, textarea {
+    label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    input[type="text"], input[type="number"], input[type="range"], select {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       background: #fff;
+      color: var(--text);
     }
-    input:focus, select:focus, textarea:focus {
+    input[type="range"] { padding: 4px 0; border: none; background: transparent; cursor: pointer; }
+    input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
     }
+
     input.doc-valid { border-color: var(--success); }
     input.doc-invalid { border-color: var(--danger); background: #fef2f2; }
-
-    .doc-feedback {
-      display: block;
-      font-size: 0.75rem;
-      margin-top: 3px;
-      min-height: 16px;
-      color: var(--muted);
-    }
-    .doc-feedback.valid { color: var(--success); font-weight: 600; }
-    .doc-feedback.invalid { color: var(--danger); font-weight: 600; }
+    .doc-feedback { display: block; font-size: 0.74rem; margin-top: 3px; min-height: 15px; color: var(--muted); }
+    .doc-feedback.valid { color: var(--success); font-weight: 700; }
+    .doc-feedback.invalid { color: var(--danger); font-weight: 700; }
 
     .switch-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 14px 16px;
+      gap: 12px;
+      padding: 12px 14px;
       background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border);
       border-radius: 10px;
-      margin-bottom: 14px;
     }
-    .switch-box strong { display: block; font-size: 0.92rem; }
-    .switch-box small { color: var(--muted); font-size: 0.8rem; }
+    .switch-box strong { display: block; font-size: 0.86rem; }
+    .switch-box small { color: var(--muted); font-size: 0.76rem; }
     .switch-box input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       accent-color: var(--accent);
       cursor: pointer;
       flex-shrink: 0;
     }
 
     .dropzone {
-      border: 2px dashed #93c5fd;
-      background: #f8fafc;
+      border: 2px dashed #fdba74;
+      background: #fffaf5;
       border-radius: 12px;
-      padding: 28px 20px;
+      padding: 26px 18px;
       text-align: center;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .dropzone:hover, .dropzone.dragover {
-      background: #eff6ff;
-      border-color: var(--accent);
-    }
-    .dropzone strong { display: block; font-size: 1rem; color: var(--primary); margin-bottom: 4px; }
-    .dropzone span { font-size: 0.84rem; color: var(--muted); }
+    .dropzone:hover, .dropzone.dragover { background: #ffedd5; border-color: var(--accent); }
+    .dropzone strong { display: block; font-size: 0.98rem; color: var(--primary); margin-bottom: 4px; }
+    .dropzone span { font-size: 0.82rem; color: var(--muted); }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 8px;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 9px;
       border: none;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: all 0.15s ease;
     }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-blue { background: var(--info); color: #fff; }
+    .btn-blue:hover:not(:disabled) { background: #1d4ed8; }
     .btn-success { background: var(--success); color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 7px 12px; font-size: 0.82rem; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
 
-    .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .badge {
       background: #e2e8f0;
       color: #334155;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
@@ -202,46 +220,86 @@
       margin-top: 12px;
       padding: 10px 14px;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       background: #f1f5f9;
+      border: 1px solid #cbd5e1;
       display: none;
     }
     .status-msg.show { display: block; }
 
-    .mkt-preview-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
+    .progress-wrap {
+      margin-top: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      display: none;
     }
-    .mkt-preview-card {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      text-align: center;
-    }
-    .mkt-preview-card img {
-      width: 100%;
-      height: auto;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      image-rendering: pixelated;
-    }
-    .mkt-preview-card span {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 6px;
-      font-weight: 600;
+    .progress-wrap.show { display: block; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
     }
 
-    table.itens-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    table.itens-table th, table.itens-table td {
+    .summary-bar {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .summary-bar.show { display: flex; }
+
+    table.data-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    table.data-table th, table.data-table td {
       border-bottom: 1px solid var(--border);
       padding: 8px 6px;
       text-align: left;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
+    }
+    table.data-table th {
+      background: #f8fafc;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .preview-card {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-card img {
+      width: 100%;
+      aspect-ratio: 100 / 150;
+      object-fit: contain;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      image-rendering: pixelated;
+    }
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #334155;
     }
 
     .preview-wrapper {
@@ -272,11 +330,7 @@
       margin-bottom: 3mm;
       text-transform: uppercase;
     }
-    .lbl-box {
-      border: 1px solid #000;
-      padding: 2.5mm;
-      margin-bottom: 2.5mm;
-    }
+    .lbl-box { border: 1px solid #000; padding: 2.5mm; margin-bottom: 2.5mm; }
     .lbl-title {
       font-size: 7.5pt;
       font-weight: 800;
@@ -289,318 +343,382 @@
     .decl-table { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-top: 2mm; }
     .decl-table th, .decl-table td { border: 1px solid #000; padding: 1.2mm; }
 
+    #printContainer { display: none; }
+
+    @media print {
+      @page { size: 100mm 150mm; margin: 0 !important; }
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 100mm !important; }
+      #appShell { display: none !important; }
+      #printContainer { display: block !important; width: 100mm !important; margin: 0 !important; padding: 0 !important; }
+      .print-page {
+        width: 100mm !important;
+        height: 150mm !important;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+        box-sizing: border-box;
+        padding: 2.2mm 4mm 2mm 2.6mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
+    }
+
     footer {
       text-align: center;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       padding: 20px;
       border-top: 1px solid var(--border);
+      background: #fff;
     }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="header-inner">
-    <div class="brand">
-      <h1>EtiquetaPro • Jaraguá Hub</h1>
-      <span>Etiquetas Térmicas 10x15, A4, ZPL e Declaração de Conteúdo — Processamento 100% no Navegador</span>
+<div id="appShell">
+  <header>
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand-logo">E</div>
+        <div class="brand">
+          <h1>EtiquetaPro • Jaraguá Hub</h1>
+          <span>Todos os Formatos: PDF (Shopee Checklist, A4, 10×15), ZPL/TXT, ZIP e Correios</span>
+        </div>
+      </div>
+      <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
     </div>
-    <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
-  </div>
-</header>
+  </header>
 
-<main>
-  <div class="tabs">
-    <button class="tab-btn active" onclick="trocarAba('marketplaces', this)">
-      1. Marketplaces (ZPL, PDF 10x15, A4 e ZIP)
-    </button>
-    <button class="tab-btn" onclick="trocarAba('correios', this)">
-      2. Correios / Envio Avulso + Declaração de Conteúdo
-    </button>
-  </div>
-
-  <!-- ABA 1: MARKETPLACES -->
-  <section id="aba-marketplaces" class="panel active">
-    <div class="card">
-      <h2>Conversor e Organizador de Etiquetas de Marketplaces</h2>
-      <p class="sub">Compatível com etiquetas do Mercado Livre, Shopee, Amazon, TikTok Shop e Magalu. Seus arquivos não saem do seu computador.</p>
-
-      <div class="badge-row">
-        <span class="badge">.ZPL / .TXT (Shopee, ML, Magalu)</span>
-        <span class="badge">.PDF 10x15 cm</span>
-        <span class="badge">.PDF A4 (Recorte automático 2 ou 4 por folha)</span>
-        <span class="badge">.ZIP (Pacotes em lote)</span>
-      </div>
-
-      <div class="switch-box">
-        <div>
-          <strong>Exibir identificação e quantidade do produto no cabeçalho</strong>
-          <small>Adiciona uma faixa no topo de cada etiqueta com o nome/SKU e quantidade para facilitar a separação e conferência.</small>
-        </div>
-        <input type="checkbox" id="mkt-show-header" checked onchange="toggleHeaderFields('mkt')" />
-      </div>
-
-      <div id="mkt-header-fields" class="grid-2" style="margin-bottom: 14px;">
-        <div>
-          <label for="mkt-prod-nome">Identificação do Produto / SKU (opcional)</label>
-          <input type="text" id="mkt-prod-nome" placeholder="Ex.: Kit Varal de Luzes 20m 110V" />
-        </div>
-        <div>
-          <label for="mkt-prod-qtd">Quantidade / Volume</label>
-          <input type="text" id="mkt-prod-qtd" placeholder="Ex.: 02 UNID. / CX 1/1" />
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom: 14px;">
-        <div>
-          <label for="mkt-layout-entrada">Tipo / Layout do arquivo de entrada</label>
-          <select id="mkt-layout-entrada">
-            <option value="auto">Detectar automaticamente (ZPL, TXT, ZIP, 10x15 ou A4)</option>
-            <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL (sem recorte de PDF)</option>
-            <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2x2)</option>
-            <option value="a4-2">PDF A4 com 2 etiquetas por folha (metade superior/inferior)</option>
-            <option value="10x15">PDF já está em 10x15 cm (apenas aplicar cabeçalho/agrupar)</option>
-          </select>
-        </div>
-        <div>
-          <label for="mkt-formato-saida">Formato de saída desejado</label>
-          <select id="mkt-formato-saida">
-            <option value="pdf-10x15">PDF Térmica 10x15 cm (1 etiqueta por página)</option>
-            <option value="pdf-a4-4">PDF Folha A4 (agrupar 4 etiquetas por página)</option>
-            <option value="zpl">Arquivo ZPL / TXT atualizado (mantém qualidade térmica nativa)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-        <strong>Clique aqui ou arraste seus arquivos (.zpl, .txt, .pdf ou .zip)</strong>
-        <span>Você pode selecionar vários arquivos ao mesmo tempo</span>
-        <input type="file" id="file-input" multiple accept=".zpl,.txt,.pdf,.zip" style="display:none" />
-      </div>
-
-      <div id="mkt-status" class="status-msg"></div>
-      <div id="mkt-preview-grid" class="mkt-preview-grid"></div>
-
-      <div class="actions-bar">
-        <button class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar Etiquetas</button>
-        <button class="btn btn-outline" onclick="limparArquivosMkt()">Limpar Arquivos</button>
-      </div>
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="trocarAba('marketplaces', this)">
+        1. Marketplaces (PDF Shopee/A4/10×15, ZPL, TXT e ZIP)
+      </button>
+      <button class="tab-btn" onclick="trocarAba('correios', this)">
+        2. Correios / Envio Avulso + Declaração de Conteúdo
+      </button>
     </div>
-  </section>
 
-  <!-- ABA 2: CORREIOS / ENVIO AVULSO -->
-  <section id="aba-correios" class="panel">
-    <div class="card">
-      <h2>Gerador de Etiqueta de Envio + Declaração de Conteúdo (Correios)</h2>
-      <p class="sub">Preencha o CEP para autocompletar o endereço e gere a etiqueta 10x15 cm ou A4 pronta para imprimir.</p>
+    <!-- ABA 1: MARKETPLACES -->
+    <section id="aba-marketplaces" class="panel active">
+      <div class="card">
+        <h2>Conversor e Organizador Universal de Etiquetas</h2>
+        <p class="sub">Processamento 100% local no navegador para etiquetas térmicas 10×15 cm (100×150 mm), folhas A4, pacotes ZIP e códigos ZPL/TXT.</p>
 
-      <div class="switch-box">
-        <div>
-          <strong>Exibir identificação e quantidade do produto no cabeçalho da etiqueta</strong>
-          <small>Imprime no topo da etiqueta o resumo do item e quantidade para conferência antes da postagem.</small>
+        <div class="badge-row">
+          <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
+          <span class="badge">.PDF A4 (Grade 2×2 ou 2 por folha)</span>
+          <span class="badge">.PDF 10×15 cm</span>
+          <span class="badge">.ZPL / .TXT (~DG, ^XG, ^FD, ^IDR)</span>
+          <span class="badge">.ZIP (Lote misto)</span>
         </div>
-        <input type="checkbox" id="cor-show-header" checked onchange="atualizarPreviewCorreios()" />
-      </div>
 
-      <div class="grid-2" style="margin-bottom: 16px;">
-        <div>
-          <label for="cor-cab-prod">Identificação do Produto no Cabeçalho</label>
-          <input type="text" id="cor-cab-prod" value="Pedido Loja Online" oninput="atualizarPreviewCorreios()" />
-        </div>
-        <div>
-          <label for="cor-cab-qtd">Quantidade / Volume no Cabeçalho</label>
-          <input type="text" id="cor-cab-qtd" value="01 UNID. (VOL 1/1)" oninput="atualizarPreviewCorreios()" />
-        </div>
-      </div>
+        <div class="grid-4" style="margin-bottom: 14px;">
+          <div class="switch-box">
+            <div>
+              <strong>Cabeçalho de Produto</strong>
+              <small>Faixa superior/resumo</small>
+            </div>
+            <input type="checkbox" id="mkt-show-header" checked onchange="toggleHeaderFields('mkt')" />
+          </div>
 
-      <div class="grid-2">
-        <!-- REMETENTE -->
-        <div class="card" style="margin-bottom:0; background:#f8fafc;">
-          <h3 style="margin-top:0; font-size:0.98rem;">Dados do Remetente</h3>
-          <div style="margin-bottom:8px;">
-            <label>Nome / Razão Social</label>
-            <input type="text" id="rem-nome" placeholder="Seu Nome ou Empresa" oninput="atualizarPreviewCorreios()" />
+          <div class="switch-box">
+            <div>
+              <strong>Exibir SKU</strong>
+              <small>No modo Checklist PDF</small>
+            </div>
+            <input type="checkbox" id="mkt-show-sku" checked onchange="reprocessarChecklistSeAtivo()" />
           </div>
-          <div class="grid-2" style="margin-bottom:8px;">
+
+          <div class="switch-box">
             <div>
-              <label>CPF / CNPJ</label>
-              <input
-                type="text"
-                id="rem-doc"
-                placeholder="000.000.000-00"
-                maxlength="18"
-                oninput="aoDigitarDocumento('rem')"
-                onblur="validarDocumentoCampo('rem')"
-              />
-              <span id="rem-doc-feedback" class="doc-feedback"></span>
+              <strong>Exibir Variação</strong>
+              <small>Cor, voltagem, kit</small>
             </div>
-            <div>
-              <label>CEP (busca automática)</label>
-              <input type="text" id="rem-cep" placeholder="00000-000" onblur="buscarCep('rem')" />
-            </div>
+            <input type="checkbox" id="mkt-show-var" checked onchange="reprocessarChecklistSeAtivo()" />
           </div>
-          <div style="margin-bottom:8px;">
-            <label>Endereço (Rua / Av.)</label>
-            <input type="text" id="rem-rua" oninput="atualizarPreviewCorreios()" />
-          </div>
-          <div class="grid-3">
-            <div>
-              <label>Número</label>
-              <input type="text" id="rem-num" oninput="atualizarPreviewCorreios()" />
-            </div>
-            <div>
-              <label>Bairro</label>
-              <input type="text" id="rem-bairro" oninput="atualizarPreviewCorreios()" />
-            </div>
-            <div>
-              <label>Cidade / UF</label>
-              <input type="text" id="rem-cidade" oninput="atualizarPreviewCorreios()" />
-            </div>
+
+          <div>
+            <label for="mkt-crop-slider">Linha de Corte PDF (<span id="mkt-crop-label">58.5%</span>)</label>
+            <input type="range" id="mkt-crop-slider" min="45" max="72" step="0.5" value="58.5" oninput="aoMudarSliderCorte(this.value)" />
           </div>
         </div>
 
-        <!-- DESTINATÁRIO -->
-        <div class="card" style="margin-bottom:0; background:#f8fafc;">
-          <h3 style="margin-top:0; font-size:0.98rem;">Dados do Destinatário</h3>
-          <div style="margin-bottom:8px;">
-            <label>Nome Completo / Razão Social</label>
-            <input type="text" id="dest-nome" placeholder="Nome do Cliente" oninput="atualizarPreviewCorreios()" />
+        <div id="mkt-header-fields" class="grid-2" style="margin-bottom: 14px;">
+          <div>
+            <label for="mkt-prod-nome">Identificação do Produto / SKU (para PDF/ZPL sem checklist)</label>
+            <input type="text" id="mkt-prod-nome" placeholder="Ex.: Kit Varal de Luzes 20m 110V" />
           </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div>
-              <label>CPF / CNPJ (opcional)</label>
-              <input
-                type="text"
-                id="dest-doc"
-                placeholder="000.000.000-00"
-                maxlength="18"
-                oninput="aoDigitarDocumento('dest')"
-                onblur="validarDocumentoCampo('dest')"
-              />
-              <span id="dest-doc-feedback" class="doc-feedback"></span>
-            </div>
-            <div>
-              <label>CEP (busca automática)</label>
-              <input type="text" id="dest-cep" placeholder="00000-000" onblur="buscarCep('dest')" />
-            </div>
+          <div>
+            <label for="mkt-prod-qtd">Quantidade / Volume</label>
+            <input type="text" id="mkt-prod-qtd" placeholder="Ex.: 02 UNID. / CX 1/1" />
           </div>
-          <div style="margin-bottom:8px;">
-            <label>Endereço (Rua / Av. / Compl.)</label>
-            <input type="text" id="dest-rua" oninput="atualizarPreviewCorreios()" />
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 14px;">
+          <div>
+            <label for="mkt-layout-entrada">Modo de Leitura / Entrada</label>
+            <select id="mkt-layout-entrada">
+              <option value="auto">Automático (Checklist Shopee, ZPL, ZIP, 10×15 ou A4)</option>
+              <option value="shopee-checklist">PDF Shopee com Checklist (recorte + extração de itens/kits)</option>
+              <option value="zpl-txt">ZPL / TXT / ZIP com código ZPL</option>
+              <option value="a4-4">PDF A4 com 4 etiquetas por folha (grade 2×2)</option>
+              <option value="a4-2">PDF A4 com 2 etiquetas por folha (superior/inferior)</option>
+              <option value="10x15">PDF já em 10×15 cm</option>
+            </select>
           </div>
-          <div class="grid-3">
-            <div>
-              <label>Número</label>
-              <input type="text" id="dest-num" oninput="atualizarPreviewCorreios()" />
-            </div>
-            <div>
-              <label>Bairro</label>
-              <input type="text" id="dest-bairro" oninput="atualizarPreviewCorreios()" />
-            </div>
-            <div>
-              <label>Cidade / UF</label>
-              <input type="text" id="dest-cidade" oninput="atualizarPreviewCorreios()" />
-            </div>
+          <div>
+            <label for="mkt-zpl-mode">Decodificação Bitmap ZPL (~DG)</label>
+            <select id="mkt-zpl-mode">
+              <option value="rle-line">Compressão RLE alinhada por linha (padrão)</option>
+              <option value="hex-raw">Hexadecimal puro (sem compressão RLE)</option>
+              <option value="rle-stream">Compressão RLE contínua (fluxo de bytes)</option>
+            </select>
           </div>
+          <div>
+            <label for="mkt-formato-saida">Formato de Saída</label>
+            <select id="mkt-formato-saida">
+              <option value="pdf-10x15">PDF Térmica 10×15 cm (1 etiqueta por página)</option>
+              <option value="pdf-a4-4">PDF Folha A4 (4 etiquetas por página)</option>
+              <option value="zpl">Arquivo ZPL / TXT atualizado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+          <strong>Clique aqui ou arraste seus arquivos (.pdf, .zpl, .txt ou .zip)</strong>
+          <span>Você pode enviar um ou vários arquivos de uma vez</span>
+          <input type="file" id="file-input" multiple accept=".pdf,.zpl,.txt,.zip,application/pdf,application/zip" style="display:none" />
+        </div>
+
+        <div id="mkt-progress-wrap" class="progress-wrap">
+          <div id="mkt-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="mkt-status" class="status-msg"></div>
+
+        <div id="mkt-summary-bar" class="summary-bar">
+          <strong id="mkt-summary-text" style="font-size:0.84rem; color:#7c2d12;"></strong>
+          <div id="mkt-summary-badges" class="badge-row" style="margin:0;"></div>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btn-gerar-mkt" class="btn btn-primary" onclick="processarMarketplaces()">Gerar e Baixar Etiquetas</button>
+          <button id="btn-imprimir-mkt" class="btn btn-blue" onclick="imprimirEtiquetasMkt()" disabled>Imprimir Direto (10×15)</button>
+          <button class="btn btn-outline" onclick="limparArquivosMkt()">Limpar</button>
         </div>
       </div>
 
-      <!-- DECLARAÇÃO DE CONTEÚDO -->
-      <div style="margin-top: 18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:0.98rem;">Itens da Declaração de Conteúdo</h3>
-          <button class="btn btn-outline btn-sm" onclick="adicionarItemDeclaracao()">+ Adicionar Item</button>
+      <!-- Tabela de Conferência (quando há itens extraídos do checklist) -->
+      <div id="mkt-table-card" class="card" style="display:none;">
+        <h2>Conferência e Edição Rápida dos Pedidos (Checklist)</h2>
+        <p class="sub">Ajuste Produto, Variação, SKU, Kit ou Quantidade antes de imprimir ou baixar.</p>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pedido / Pág.</th>
+                <th>Kit</th>
+                <th>Produto</th>
+                <th>Variação</th>
+                <th>SKU</th>
+                <th>Qtd</th>
+              </tr>
+            </thead>
+            <tbody id="mkt-orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Prévia Visual -->
+      <div id="mkt-preview-card" class="card" style="display:none;">
+        <h2>Pré-Visualização das Etiquetas (10×15 cm)</h2>
+        <p class="sub">Confira o enquadramento e a nitidez antes da impressão.</p>
+        <div id="mkt-preview-grid" class="preview-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: CORREIOS / ENVIO AVULSO -->
+    <section id="aba-correios" class="panel">
+      <div class="card">
+        <h2>Etiqueta de Envio + Declaração de Conteúdo (Correios)</h2>
+        <p class="sub">Preencha o CEP para buscar o endereço automaticamente e valide CPF/CNPJ em tempo real.</p>
+
+        <div class="switch-box" style="margin-bottom:14px;">
+          <div>
+            <strong>Exibir identificação e quantidade do produto no cabeçalho da etiqueta</strong>
+            <small>Imprime no topo da etiqueta o resumo do item e quantidade para conferência.</small>
+          </div>
+          <input type="checkbox" id="cor-show-header" checked onchange="atualizarPreviewCorreios()" />
         </div>
 
-        <table class="itens-table">
-          <thead>
-            <tr>
-              <th style="width:55%;">Descrição do Conteúdo</th>
-              <th style="width:15%;">Qtd.</th>
-              <th style="width:20%;">Valor Total (R$)</th>
-              <th style="width:10%;"></th>
-            </tr>
-          </thead>
-          <tbody id="lista-itens-decl"></tbody>
-        </table>
-      </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div>
+            <label for="cor-cab-prod">Identificação do Produto no Cabeçalho</label>
+            <input type="text" id="cor-cab-prod" value="Pedido Loja Online" oninput="atualizarPreviewCorreios()" />
+          </div>
+          <div>
+            <label for="cor-cab-qtd">Quantidade / Volume no Cabeçalho</label>
+            <input type="text" id="cor-cab-qtd" value="01 UNID. (VOL 1/1)" oninput="atualizarPreviewCorreios()" />
+          </div>
+        </div>
 
-      <div class="actions-bar">
-        <button class="btn btn-primary" onclick="baixarPdfCorreios()">Baixar PDF 10x15 cm (Etiqueta + Declaração)</button>
-        <button class="btn btn-success" onclick="window.print()">Imprimir Direto</button>
-      </div>
-
-      <!-- PRÉ-VISUALIZAÇÃO -->
-      <div class="preview-wrapper">
-        <div id="area-impressao-correios">
-          <!-- Página 1: Etiqueta 10x15 -->
-          <div class="sheet-10x15">
-            <div id="prev-cabecalho" class="lbl-header-prod">PRODUTO: PEDIDO LOJA ONLINE | QTD: 01 UNID. (VOL 1/1)</div>
-            <div class="lbl-box">
-              <div class="lbl-title">DESTINATÁRIO</div>
-              <div id="prev-dest-nome" style="font-weight:800; font-size:10.5pt;">Nome do Destinatário</div>
-              <div id="prev-dest-end">Endereço, Número - Bairro</div>
-              <div id="prev-dest-cid" style="font-weight:700;">Cidade / UF</div>
-              <div id="prev-dest-cep" style="font-size:11pt; font-weight:800; margin-top:2px;">CEP: 00000-000</div>
-              <div style="text-align:center; margin-top:4px;">
-                <svg id="barcode-cep"></svg>
+        <div class="grid-2">
+          <!-- REMETENTE -->
+          <div class="card" style="margin-bottom:0; background:#f8fafc;">
+            <h3 style="margin:0 0 10px; font-size:0.98rem;">Dados do Remetente</h3>
+            <div style="margin-bottom:8px;">
+              <label>Nome / Razão Social</label>
+              <input type="text" id="rem-nome" placeholder="Seu Nome ou Empresa" oninput="atualizarPreviewCorreios()" />
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div>
+                <label>CPF / CNPJ</label>
+                <input type="text" id="rem-doc" placeholder="000.000.000-00" maxlength="18" oninput="aoDigitarDocumento('rem')" onblur="validarDocumentoCampo('rem')" />
+                <span id="rem-doc-feedback" class="doc-feedback"></span>
+              </div>
+              <div>
+                <label>CEP (busca automática)</label>
+                <input type="text" id="rem-cep" placeholder="00000-000" onblur="buscarCep('rem')" />
               </div>
             </div>
-            <div class="lbl-box" style="margin-bottom:0;">
-              <div class="lbl-title">REMETENTE</div>
-              <div id="prev-rem-nome" style="font-weight:700;">Nome do Remetente</div>
-              <div id="prev-rem-end">Endereço, Número - Bairro</div>
-              <div id="prev-rem-cid">Cidade / UF - CEP: 00000-000</div>
+            <div style="margin-bottom:8px;">
+              <label>Endereço (Rua / Av.)</label>
+              <input type="text" id="rem-rua" oninput="atualizarPreviewCorreios()" />
+            </div>
+            <div class="grid-3">
+              <div><label>Número</label><input type="text" id="rem-num" oninput="atualizarPreviewCorreios()" /></div>
+              <div><label>Bairro</label><input type="text" id="rem-bairro" oninput="atualizarPreviewCorreios()" /></div>
+              <div><label>Cidade / UF</label><input type="text" id="rem-cidade" oninput="atualizarPreviewCorreios()" /></div>
             </div>
           </div>
 
-          <!-- Página 2: Declaração de Conteúdo 10x15 -->
-          <div class="sheet-10x15">
-            <div style="text-align:center; font-weight:800; font-size:9.5pt; border:1px solid #000; padding:1.5mm; margin-bottom:2mm;">
-              DECLARAÇÃO DE CONTEÚDO
+          <!-- DESTINATÁRIO -->
+          <div class="card" style="margin-bottom:0; background:#f8fafc;">
+            <h3 style="margin:0 0 10px; font-size:0.98rem;">Dados do Destinatário</h3>
+            <div style="margin-bottom:8px;">
+              <label>Nome Completo / Razão Social</label>
+              <input type="text" id="dest-nome" placeholder="Nome do Cliente" oninput="atualizarPreviewCorreios()" />
             </div>
-            <div style="font-size:7pt; margin-bottom:2mm;">
-              <strong>REMETENTE:</strong> <span id="decl-rem"></span><br/>
-              <strong>DESTINATÁRIO:</strong> <span id="decl-dest"></span>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div>
+                <label>CPF / CNPJ (opcional)</label>
+                <input type="text" id="dest-doc" placeholder="000.000.000-00" maxlength="18" oninput="aoDigitarDocumento('dest')" onblur="validarDocumentoCampo('dest')" />
+                <span id="dest-doc-feedback" class="doc-feedback"></span>
+              </div>
+              <div>
+                <label>CEP (busca automática)</label>
+                <input type="text" id="dest-cep" placeholder="00000-000" onblur="buscarCep('dest')" />
+              </div>
             </div>
-            <table class="decl-table">
-              <thead>
-                <tr>
-                  <th>ITEM</th>
-                  <th>CONTEÚDO</th>
-                  <th>QTD</th>
-                  <th>VALOR</th>
-                </tr>
-              </thead>
-              <tbody id="decl-tbody"></tbody>
-              <tfoot>
-                <tr>
-                  <th colspan="3" style="text-align:right;">VALOR TOTAL (R$)</th>
-                  <th id="decl-total">0,00</th>
-                </tr>
-              </tfoot>
-            </table>
-            <p style="font-size:6.2pt; text-align:justify; margin:3mm 0;">
-              Declaro que não me enquadro no conceito de contribuinte previsto no art. 4º da Lei Complementar nº 87/1996, uma vez que não realizo, com habitualidade ou em volume que caracterize intuito comercial, operações de circulação de mercadoria, ainda que se iniciem no exterior, ou estou dispensado da emissão da nota fiscal por força da legislação tributária vigente, responsabilizando-me nos termos da lei e a quem de direito, por informações inverídicas.
-            </p>
-            <div style="margin-top:6mm; text-align:center; font-size:7pt;">
-              _____________________________________________<br/>
-              Assinatura do Declarante / Remetente
+            <div style="margin-bottom:8px;">
+              <label>Endereço (Rua / Av. / Compl.)</label>
+              <input type="text" id="dest-rua" oninput="atualizarPreviewCorreios()" />
+            </div>
+            <div class="grid-3">
+              <div><label>Número</label><input type="text" id="dest-num" oninput="atualizarPreviewCorreios()" /></div>
+              <div><label>Bairro</label><input type="text" id="dest-bairro" oninput="atualizarPreviewCorreios()" /></div>
+              <div><label>Cidade / UF</label><input type="text" id="dest-cidade" oninput="atualizarPreviewCorreios()" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0; font-size:0.98rem;">Itens da Declaração de Conteúdo</h3>
+            <button class="btn btn-outline btn-sm" onclick="adicionarItemDeclaracao()">+ Adicionar Item</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:55%;">Descrição do Conteúdo</th>
+                <th style="width:15%;">Qtd.</th>
+                <th style="width:20%;">Valor Total (R$)</th>
+                <th style="width:10%;"></th>
+              </tr>
+            </thead>
+            <tbody id="lista-itens-decl"></tbody>
+          </table>
+        </div>
+
+        <div class="actions-bar">
+          <button class="btn btn-primary" onclick="baixarPdfCorreios()">Baixar PDF 10×15 cm (Etiqueta + Declaração)</button>
+          <button class="btn btn-success" onclick="window.print()">Imprimir Direto</button>
+        </div>
+
+        <div class="preview-wrapper">
+          <div id="area-impressao-correios">
+            <div class="sheet-10x15">
+              <div id="prev-cabecalho" class="lbl-header-prod">PRODUTO: PEDIDO LOJA ONLINE | QTD: 01 UNID. (VOL 1/1)</div>
+              <div class="lbl-box">
+                <div class="lbl-title">DESTINATÁRIO</div>
+                <div id="prev-dest-nome" style="font-weight:800; font-size:10.5pt;">Nome do Destinatário</div>
+                <div id="prev-dest-end">Endereço, Número - Bairro</div>
+                <div id="prev-dest-cid" style="font-weight:700;">Cidade / UF</div>
+                <div id="prev-dest-cep" style="font-size:11pt; font-weight:800; margin-top:2px;">CEP: 00000-000</div>
+                <div style="text-align:center; margin-top:4px;"><svg id="barcode-cep"></svg></div>
+              </div>
+              <div class="lbl-box" style="margin-bottom:0;">
+                <div class="lbl-title">REMETENTE</div>
+                <div id="prev-rem-nome" style="font-weight:700;">Nome do Remetente</div>
+                <div id="prev-rem-end">Endereço, Número - Bairro</div>
+                <div id="prev-rem-cid">Cidade / UF - CEP: 00000-000</div>
+              </div>
+            </div>
+
+            <div class="sheet-10x15">
+              <div style="text-align:center; font-weight:800; font-size:9.5pt; border:1px solid #000; padding:1.5mm; margin-bottom:2mm;">
+                DECLARAÇÃO DE CONTEÚDO
+              </div>
+              <div style="font-size:7pt; margin-bottom:2mm;">
+                <strong>REMETENTE:</strong> <span id="decl-rem"></span><br/>
+                <strong>DESTINATÁRIO:</strong> <span id="decl-dest"></span>
+              </div>
+              <table class="decl-table">
+                <thead>
+                  <tr><th>ITEM</th><th>CONTEÚDO</th><th>QTD</th><th>VALOR</th></tr>
+                </thead>
+                <tbody id="decl-tbody"></tbody>
+                <tfoot>
+                  <tr><th colspan="3" style="text-align:right;">VALOR TOTAL (R$)</th><th id="decl-total">0,00</th></tr>
+                </tfoot>
+              </table>
+              <p style="font-size:6.2pt; text-align:justify; margin:3mm 0;">
+                Declaro que não me enquadro no conceito de contribuinte previsto no art. 4º da Lei Complementar nº 87/1996, uma vez que não realizo, com habitualidade ou em volume que caracterize intuito comercial, operações de circulação de mercadoria, ainda que se iniciem no exterior, ou estou dispensado da emissão da nota fiscal por força da legislação tributária vigente, responsabilizando-me nos termos da lei e a quem de direito, por informações inverídicas.
+              </p>
+              <div style="margin-top:6mm; text-align:center; font-size:7pt;">
+                _____________________________________________<br/>
+                Assinatura do Declarante / Remetente
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
-</main>
+    </section>
+  </main>
 
-<footer>
-  EtiquetaPro • Ecossistema <strong>Jaraguá Hub</strong> — Ferramenta gratuita de produtividade logística.
-</footer>
+  <footer>
+    EtiquetaPro • Ecossistema <strong>Jaraguá Hub</strong> — Processamento 100% local no navegador.
+  </footer>
+</div>
+
+<div id="printContainer"></div>
 
 <script>
+  const pdfjsLib = window['pdfjs-dist/build/pdf'] || window.pdfjsLib;
+  if (pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
   let arquivosSelecionados = [];
+  let paginasShopeeRenderizadas = [];
+  let itensShopeeChecklist = [];
+  let previasMktAtuais = [];
   let itensDeclaracao = [{ desc: 'Mercadoria / Produto', qtd: 1, valor: 50.00 }];
 
   function trocarAba(aba, btn) {
@@ -615,7 +733,21 @@
     document.getElementById(prefix + '-header-fields').style.display = checked ? 'grid' : 'none';
   }
 
-  // --- FORMATAÇÃO E VALIDAÇÃO DE CPF / CNPJ ---
+  function aoMudarSliderCorte(val) {
+    document.getElementById('mkt-crop-label').textContent = `${Number(val).toFixed(1)}%`;
+    reprocessarChecklistSeAtivo();
+  }
+
+  function reprocessarChecklistSeAtivo() {
+    if (paginasShopeeRenderizadas.length > 0 && itensShopeeChecklist.length > 0) {
+      construirEtiquetasChecklist();
+      renderizarTabelaChecklist();
+      renderizarPreviaMkt(previasMktAtuais);
+      gerarHtmlImpressaoMkt(previasMktAtuais);
+    }
+  }
+
+  // --- CPF / CNPJ ---
   function formatarDocumento(valor) {
     const digits = String(valor || '').replace(/\D/g, '').slice(0, 14);
     if (digits.length <= 11) {
@@ -634,13 +766,11 @@
   function validarCPF(cpf) {
     const digits = String(cpf || '').replace(/\D/g, '');
     if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
-
     let soma = 0;
     for (let i = 0; i < 9; i++) soma += Number(digits[i]) * (10 - i);
     let resto = (soma * 10) % 11;
     if (resto === 10 || resto === 11) resto = 0;
     if (resto !== Number(digits[9])) return false;
-
     soma = 0;
     for (let i = 0; i < 10; i++) soma += Number(digits[i]) * (11 - i);
     resto = (soma * 10) % 11;
@@ -651,104 +781,94 @@
   function validarCNPJ(cnpj) {
     const digits = String(cnpj || '').replace(/\D/g, '');
     if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
-
-    const calcDigito = (base, pesos) => {
+    const calc = (base, pesos) => {
       let soma = 0;
       for (let i = 0; i < pesos.length; i++) soma += Number(base[i]) * pesos[i];
       const mod = soma % 11;
       return mod < 2 ? 0 : 11 - mod;
     };
-
-    const pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const d1 = calcDigito(digits, pesos1);
-    const d2 = calcDigito(digits, pesos2);
-    return d1 === Number(digits[12]) && d2 === Number(digits[13]);
+    const p1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const p2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    return calc(digits, p1) === Number(digits[12]) && calc(digits, p2) === Number(digits[13]);
   }
 
   function aoDigitarDocumento(prefix) {
     const input = document.getElementById(prefix + '-doc');
     input.value = formatarDocumento(input.value);
     const digits = input.value.replace(/\D/g, '');
-    const feedback = document.getElementById(prefix + '-doc-feedback');
+    const fb = document.getElementById(prefix + '-doc-feedback');
 
     if (!digits.length) {
       input.classList.remove('doc-valid', 'doc-invalid');
-      feedback.textContent = '';
-      feedback.className = 'doc-feedback';
+      fb.textContent = '';
+      fb.className = 'doc-feedback';
     } else if (digits.length === 11 && validarCPF(digits)) {
       input.classList.remove('doc-invalid');
       input.classList.add('doc-valid');
-      feedback.textContent = 'CPF válido';
-      feedback.className = 'doc-feedback valid';
+      fb.textContent = 'CPF válido';
+      fb.className = 'doc-feedback valid';
     } else if (digits.length === 14 && validarCNPJ(digits)) {
       input.classList.remove('doc-invalid');
       input.classList.add('doc-valid');
-      feedback.textContent = 'CNPJ válido';
-      feedback.className = 'doc-feedback valid';
+      fb.textContent = 'CNPJ válido';
+      fb.className = 'doc-feedback valid';
     } else if (digits.length < 11) {
       input.classList.remove('doc-valid', 'doc-invalid');
-      feedback.textContent = 'Digite os 11 dígitos do CPF ou 14 do CNPJ';
-      feedback.className = 'doc-feedback';
+      fb.textContent = 'Digite os 11 dígitos do CPF ou 14 do CNPJ';
+      fb.className = 'doc-feedback';
     }
-
     atualizarPreviewCorreios();
   }
 
   function validarDocumentoCampo(prefix) {
     const input = document.getElementById(prefix + '-doc');
-    const feedback = document.getElementById(prefix + '-doc-feedback');
+    const fb = document.getElementById(prefix + '-doc-feedback');
     const digits = input.value.replace(/\D/g, '');
-
     if (!digits.length) {
       input.classList.remove('doc-valid', 'doc-invalid');
-      feedback.textContent = '';
-      feedback.className = 'doc-feedback';
+      fb.textContent = '';
+      fb.className = 'doc-feedback';
       return;
     }
-
-    const ehValido = digits.length <= 11 ? validarCPF(digits) : validarCNPJ(digits);
+    const ok = digits.length <= 11 ? validarCPF(digits) : validarCNPJ(digits);
     const rotulo = digits.length <= 11 ? 'CPF' : 'CNPJ';
-
-    if (ehValido) {
-      input.classList.remove('doc-invalid');
-      input.classList.add('doc-valid');
-      feedback.textContent = `${rotulo} válido`;
-      feedback.className = 'doc-feedback valid';
-    } else {
-      input.classList.remove('doc-valid');
-      input.classList.add('doc-invalid');
-      feedback.textContent = `${rotulo} inválido — confira os dígitos`;
-      feedback.className = 'doc-feedback invalid';
-    }
+    input.classList.toggle('doc-valid', ok);
+    input.classList.toggle('doc-invalid', !ok);
+    fb.textContent = ok ? `${rotulo} válido` : `${rotulo} inválido — confira os dígitos`;
+    fb.className = ok ? 'doc-feedback valid' : 'doc-feedback invalid';
   }
 
-  // --- UPLOAD & DRAG AND DROP MARKETPLACES ---
+  // --- UPLOAD E STATUS ---
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('file-input');
 
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('dragover');
-  });
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone.addEventListener('drop', (e) => {
+  dropzone.addEventListener('drop', e => {
     e.preventDefault();
     dropzone.classList.remove('dragover');
     adicionarArquivos(e.dataTransfer.files);
   });
-  fileInput.addEventListener('change', (e) => adicionarArquivos(e.target.files));
+  fileInput.addEventListener('change', e => adicionarArquivos(e.target.files));
 
   function adicionarArquivos(fileList) {
     for (const f of fileList) arquivosSelecionados.push(f);
-    mostrarStatusMkt(`${arquivosSelecionados.length} arquivo(s) carregado(s) pronto(s) para processamento.`);
+    mostrarStatusMkt(`${arquivosSelecionados.length} arquivo(s) selecionado(s). Clique em "Gerar e Baixar Etiquetas".`);
   }
 
   function limparArquivosMkt() {
     arquivosSelecionados = [];
+    paginasShopeeRenderizadas = [];
+    itensShopeeChecklist = [];
+    previasMktAtuais = [];
     fileInput.value = '';
     mostrarStatusMkt('');
+    setProgressoMkt(0, false);
     document.getElementById('mkt-preview-grid').innerHTML = '';
+    document.getElementById('mkt-preview-card').style.display = 'none';
+    document.getElementById('mkt-table-card').style.display = 'none';
+    document.getElementById('mkt-summary-bar').classList.remove('show');
+    document.getElementById('btn-imprimir-mkt').disabled = true;
   }
 
   function mostrarStatusMkt(msg) {
@@ -757,26 +877,390 @@
     el.classList.toggle('show', Boolean(msg));
   }
 
-  function renderizarPreviaMkt(itensPng) {
-    const grid = document.getElementById('mkt-preview-grid');
-    grid.innerHTML = '';
-    itensPng.forEach((dataUrl, idx) => {
-      const card = document.createElement('div');
-      card.className = 'mkt-preview-card';
-      card.innerHTML = `<img src="${dataUrl}" alt="Etiqueta ${idx + 1}" /><span>Etiqueta ${idx + 1}</span>`;
-      grid.appendChild(card);
-    });
+  function setProgressoMkt(pct, show = true) {
+    const wrap = document.getElementById('mkt-progress-wrap');
+    const bar = document.getElementById('mkt-progress-bar');
+    wrap.classList.toggle('show', show);
+    bar.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
   }
 
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function baixarBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // --- DETECÇÃO DE CHECKLIST SHOPEE (PDF.JS) ---
+  function detectCutLineRatio(textItems, pageHeight) {
+    for (const item of textItems) {
+      if (/corte\s*aqui/i.test((item.str || '').trim())) {
+        const topRatio = 1 - (item.transform[5] / pageHeight);
+        return Math.round(Math.max(45, Math.min(72, (topRatio - 0.004) * 100)) * 10) / 10;
+      }
+    }
+    for (const item of textItems) {
+      if (/checklist\s*de/i.test((item.str || '').trim())) {
+        const topRatio = 1 - ((item.transform[5] + 22) / pageHeight);
+        return Math.round(Math.max(45, Math.min(72, (topRatio - 0.004) * 100)) * 10) / 10;
+      }
+    }
+    return null;
+  }
+
+  function detectKitAndFormatProduct(rawProduct, variation, sku) {
+    const text = String(rawProduct || '').replace(/\s+/g, ' ').trim();
+    const varText = String(variation || '').replace(/\s+/g, ' ').trim();
+    const skuText = String(sku || '').replace(/\s+/g, '').trim();
+
+    let kitSize = null;
+    const kitRegex = /kit\s*(?:de\s*|c\/\s*|com\s*)?0?(\d+)\s*(?:l[aâ]mpadas?|unid(?:ades?)?|p[çc]s?|pe[çc]as?)?/i;
+    const mProd = text.match(kitRegex);
+    const mVar = varText.match(kitRegex);
+
+    if (mProd && mProd[1]) kitSize = parseInt(mProd[1], 10);
+    else if (mVar && mVar[1]) kitSize = parseInt(mVar[1], 10);
+
+    if (!kitSize && skuText) {
+      const mSku = skuText.match(/[-_](0?5|10|15|20|25|30|40|50|60|100)$/i);
+      if (mSku && mSku[1]) kitSize = parseInt(mSku[1], 10);
+    }
+
+    const isLamp = /l[aâ]mpada|bolinha|dicr[oó]ica|filamento|led\b/i.test(text);
+    const cleanProduct = text.replace(/\(indicad[ao]\s+para\s+varal\s+de\s+luzes\)/gi, '').replace(/\s+/g, ' ').trim() || text || 'Produto não identificado';
+    return { kitSize: kitSize && kitSize > 1 ? kitSize : null, isLamp, cleanProduct };
+  }
+
+  function parseShopeeChecklistColumn(items, colStartX, colWidth, pageHeight, cutRatioPercent) {
+    const cutYFromBottom = pageHeight * (1 - cutRatioPercent / 100);
+    const checklistItems = items
+      .filter(it => (it.str || '').trim() && it.transform[5] <= cutYFromBottom + 8)
+      .map(it => ({ str: it.str.trim(), x: it.transform[4] - colStartX, y: it.transform[5] }));
+
+    if (!checklistItems.length) {
+      return { orderId: '', product: 'Produto não identificado', sku: '', variation: '', qty: 1, kitSize: null, isLamp: false };
+    }
+
+    const sortedTopDown = [...checklistItems].sort((a, b) => b.y - a.y || a.x - b.x);
+    const fullText = sortedTopDown.map(i => i.str).join(' ');
+    const orderMatch = fullText.match(/ID\s*Pedido\s*([A-Z0-9]{10,20})/i);
+    const orderId = orderMatch ? orderMatch[1].toUpperCase() : '';
+
+    const hProd = checklistItems.find(i => /^Produto$/i.test(i.str));
+    const hSku = checklistItems.find(i => /^SKU$/i.test(i.str));
+    const hVar = checklistItems.find(i => /^Varia[çc][ãa]o$/i.test(i.str));
+    const hQtd = checklistItems.find(i => /^Quantidade$/i.test(i.str));
+
+    const headerY = hProd ? hProd.y : (hSku ? hSku.y : Math.min(...checklistItems.map(i => i.y)) + 40);
+    const xProd = hProd ? hProd.x : colWidth * 0.14;
+    const xSku = hSku ? hSku.x : colWidth * 0.42;
+    const xVar = hVar ? hVar.x : colWidth * 0.64;
+    const xQtd = hQtd ? hQtd.x : colWidth * 0.85;
+
+    const bIdx = xProd - 8;
+    const bProd = (xProd + xSku) / 2 - 4;
+    const bSku = (xSku + xVar) / 2 - 4;
+    const bVar = (xVar + xQtd) / 2 - 4;
+
+    const prodParts = [], skuParts = [], varParts = [], qtyParts = [];
+    for (const t of checklistItems.filter(i => i.y < headerY - 2).sort((a, b) => b.y - a.y || a.x - b.x)) {
+      if (t.x < bIdx) continue;
+      if (t.x < bProd) prodParts.push(t);
+      else if (t.x < bSku) skuParts.push(t);
+      else if (t.x < bVar) varParts.push(t);
+      else qtyParts.push(t);
+    }
+
+    const joinTokens = (tokens, isSku = false) => {
+      if (!tokens.length) return '';
+      tokens.sort((a, b) => Math.abs(a.y - b.y) > 2.5 ? b.y - a.y : a.x - b.x);
+      let res = '', prevY = null;
+      for (const t of tokens) {
+        if (prevY !== null) {
+          const sameLine = Math.abs(t.y - prevY) <= 2.5;
+          res += sameLine ? ' ' + t.str : (isSku && /[_0-9A-Za-z-]$/.test(res) ? t.str : ' ' + t.str);
+        } else res = t.str;
+        prevY = t.y;
+      }
+      return res.replace(/\s+/g, ' ').trim();
+    };
+
+    const rawProduct = joinTokens(prodParts, false) || 'Produto não identificado';
+    const sku = joinTokens(skuParts, true);
+    const variation = joinTokens(varParts, false);
+    const qMatch = joinTokens(qtyParts, false).match(/\d+/);
+    const qty = qMatch ? Math.max(1, parseInt(qMatch[0], 10)) : 1;
+    const kitInfo = detectKitAndFormatProduct(rawProduct, variation, sku);
+
+    return { orderId, product: kitInfo.cleanProduct, sku, variation, qty, kitSize: kitInfo.kitSize, isLamp: kitInfo.isLamp };
+  }
+
+  async function extrairChecklistDePdfBuffers(pdfBuffers) {
+    if (!pdfjsLib) return { isChecklist: false, pages: [], items: [] };
+    const pages = [];
+    const items = [];
+    let hasChecklistMarker = false;
+    let detectedCrop = null;
+    let counter = 0;
+
+    for (const buf of pdfBuffers) {
+      const copyBuf = buf.slice(0);
+      const doc = await pdfjsLib.getDocument({ data: copyBuf }).promise;
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        const vp1 = page.getViewport({ scale: 1.0 });
+        const tc = await page.getTextContent();
+        const txtItems = tc.items || [];
+
+        const hasMarker = txtItems.some(it => /checklist\s*de|corte\s*aqui/i.test(it.str || ''));
+        if (hasMarker) hasChecklistMarker = true;
+
+        const cRatio = detectCutLineRatio(txtItems, vp1.height);
+        if (detectedCrop === null && cRatio !== null) {
+          detectedCrop = cRatio;
+          document.getElementById('mkt-crop-slider').value = cRatio;
+          document.getElementById('mkt-crop-label').textContent = `${Number(cRatio).toFixed(1)}%`;
+        }
+
+        const vpHi = page.getViewport({ scale: 3.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vpHi.width);
+        canvas.height = Math.round(vpHi.height);
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vpHi }).promise;
+
+        pages.push({ pageNum: p, fullCanvas: canvas, pageHeight: vp1.height, txtItems });
+
+        const midX = vp1.width / 2;
+        const leftItems = txtItems.filter(it => it.transform[4] < midX - 2 && (it.str || '').trim());
+        const rightItems = txtItems.filter(it => it.transform[4] >= midX - 2 && (it.str || '').trim());
+        const hasRight = rightItems.some(it => /DESTINAT[ÁA]RIO|Shopee|Pedido:|Checklist/i.test(it.str || '')) || rightItems.length >= 8;
+
+        if (leftItems.length > 0) {
+          counter++;
+          items.push({
+            id: `chk_${p}_L_${counter}`,
+            index: counter,
+            pageNum: p,
+            side: 'left',
+            sideLabel: 'Esq.',
+            ...parseShopeeChecklistColumn(leftItems, 0, midX, vp1.height, cRatio || 58.5)
+          });
+        }
+        if (hasRight) {
+          counter++;
+          items.push({
+            id: `chk_${p}_R_${counter}`,
+            index: counter,
+            pageNum: p,
+            side: 'right',
+            sideLabel: 'Dir.',
+            ...parseShopeeChecklistColumn(rightItems, midX, midX, vp1.height, cRatio || 58.5)
+          });
+        }
+      }
+    }
+
+    return { isChecklist: hasChecklistMarker, pages, items };
+  }
+
+  function recortarMetadeSuperior(pageObj, side, cropPercent) {
+    const src = pageObj.fullCanvas;
+    const halfW = Math.floor(src.width / 2);
+    const sx = side === 'left' ? 0 : halfW;
+    const sw = side === 'left' ? halfW : src.width - halfW;
+    const sh = Math.max(50, Math.round(src.height * (cropPercent / 100)));
+    const trim = Math.round(sw * 0.015);
+    const out = document.createElement('canvas');
+    out.width = Math.max(20, sw - trim * 2);
+    out.height = sh;
+    const ctx = out.getContext('2d', { alpha: false });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, sx + trim, 0, out.width, sh, 0, 0, out.width, sh);
+    return out.toDataURL('image/png');
+  }
+
+  function construirEtiquetasChecklist() {
+    const cropPct = parseFloat(document.getElementById('mkt-crop-slider').value) || 58.5;
+    const showHeader = document.getElementById('mkt-show-header').checked;
+    const showSku = document.getElementById('mkt-show-sku').checked;
+    const showVar = document.getElementById('mkt-show-var').checked;
+
+    previasMktAtuais = itensShopeeChecklist.map(item => {
+      const pageObj = paginasShopeeRenderizadas.find(p => p.pageNum === item.pageNum);
+      const croppedUrl = pageObj ? recortarMetadeSuperior(pageObj, item.side, cropPct) : '';
+
+      const q = Math.max(1, parseInt(item.qty, 10) || 1);
+      const hasKit = item.kitSize && item.kitSize > 1;
+      const kitLabel = hasKit ? `KIT ${item.kitSize < 10 ? '0' + item.kitSize : item.kitSize}` : '';
+      const totalUnits = hasKit ? q * item.kitSize : q;
+      const unitLabel = item.isLamp ? 'LÂMP.' : 'UNID.';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 600;
+      canvas.height = 900;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let yImg = 10;
+      if (showHeader) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(14, 10, 572, 118);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(14, 10, 572, 118);
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(14, 10, 118, 118);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('QTD', 73, 34);
+        ctx.font = 'bold 34px Arial, sans-serif';
+        ctx.fillText(String(q), 73, 74);
+        ctx.font = 'bold 13px Arial, sans-serif';
+        ctx.fillText(hasKit ? `${kitLabel} (${totalUnits})` : unitLabel, 73, 106);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 18px Arial, sans-serif';
+        const titulo = hasKit ? `[${kitLabel}] ${item.product}` : item.product;
+        ctx.fillText(titulo.slice(0, 44), 144, 38, 430);
+        if (titulo.length > 44) ctx.fillText(titulo.slice(44, 88), 144, 60, 430);
+
+        ctx.font = 'bold 14px Arial, sans-serif';
+        const metaParts = [];
+        if (showVar && item.variation) metaParts.push(`Var: ${item.variation}`);
+        if (showSku && item.sku) metaParts.push(`SKU: ${item.sku}`);
+        if (metaParts.length) ctx.fillText(metaParts.join(' | ').slice(0, 58), 144, 96, 430);
+
+        yImg = 136;
+      }
+
+      if (croppedUrl) {
+        const img = new Image();
+        img.src = croppedUrl;
+      }
+      return {
+        dataUrl: croppedUrl,
+        headerText: hasKit ? `[${kitLabel}] ${item.product} | QTD ${q} (${totalUnits} ${unitLabel})` : `${item.product} | QTD ${q}`,
+        orderId: item.orderId || `Pág ${item.pageNum} ${item.sideLabel}`,
+        canvas,
+        yImg
+      };
+    });
+
+    renderizarResumoChecklist();
+    renderizarTabelaChecklist();
+  }
+
+  function renderizarResumoChecklist() {
+    const bar = document.getElementById('mkt-summary-bar');
+    const txt = document.getElementById('mkt-summary-text');
+    const badges = document.getElementById('mkt-summary-badges');
+    if (!itensShopeeChecklist.length) { bar.classList.remove('show'); return; }
+
+    bar.classList.add('show');
+    const kitMap = new Map();
+    let avulsos = 0;
+
+    for (const it of itensShopeeChecklist) {
+      const q = Math.max(1, parseInt(it.qty, 10) || 1);
+      if (it.kitSize && it.kitSize > 1) {
+        const cur = kitMap.get(it.kitSize) || { pcts: 0, unid: 0 };
+        cur.pcts += q;
+        cur.unid += q * it.kitSize;
+        kitMap.set(it.kitSize, cur);
+      } else avulsos += q;
+    }
+
+    txt.textContent = `Resumo do lote: ${itensShopeeChecklist.length} pedido(s)`;
+    const htmlBadges = [];
+    for (const [k, info] of Array.from(kitMap.entries()).sort((a, b) => a[0] - b[0])) {
+      htmlBadges.push(`<span class="badge">KIT ${k < 10 ? '0' + k : k}: ${info.pcts} pct (${info.unid} unid.)</span>`);
+    }
+    if (avulsos > 0) htmlBadges.push(`<span class="badge">Unitários: ${avulsos} unid.</span>`);
+    badges.innerHTML = htmlBadges.join('');
+  }
+
+  function renderizarTabelaChecklist() {
+    const card = document.getElementById('mkt-table-card');
+    const tbody = document.getElementById('mkt-orders-tbody');
+    if (!itensShopeeChecklist.length) { card.style.display = 'none'; return; }
+
+    card.style.display = 'block';
+    tbody.innerHTML = itensShopeeChecklist.map(it => `
+      <tr>
+        <td><strong>${it.index}</strong></td>
+        <td><span style="font-family:monospace; font-weight:700;">${escapeHtml(it.orderId || '—')}</span><br/><small style="color:#64748b;">Pág ${it.pageNum} · ${it.sideLabel}</small></td>
+        <td>
+          <select onchange="alterarKitItem('${it.id}', this.value)">
+            <option value="0" ${!it.kitSize ? 'selected' : ''}>Unitário</option>
+            <option value="5" ${it.kitSize === 5 ? 'selected' : ''}>Kit 05</option>
+            <option value="10" ${it.kitSize === 10 ? 'selected' : ''}>Kit 10</option>
+            <option value="15" ${it.kitSize === 15 ? 'selected' : ''}>Kit 15</option>
+            <option value="20" ${it.kitSize === 20 ? 'selected' : ''}>Kit 20</option>
+            <option value="30" ${it.kitSize === 30 ? 'selected' : ''}>Kit 30</option>
+          </select>
+        </td>
+        <td><input type="text" value="${escapeHtml(it.product)}" oninput="alterarCampoItem('${it.id}', 'product', this.value)" /></td>
+        <td><input type="text" value="${escapeHtml(it.variation)}" oninput="alterarCampoItem('${it.id}', 'variation', this.value)" /></td>
+        <td><input type="text" value="${escapeHtml(it.sku)}" oninput="alterarCampoItem('${it.id}', 'sku', this.value)" /></td>
+        <td><input type="number" min="1" style="width:66px;" value="${it.qty}" oninput="alterarCampoItem('${it.id}', 'qty', Number(this.value)||1)" /></td>
+      </tr>
+    `).join('');
+  }
+
+  function alterarKitItem(id, val) {
+    const item = itensShopeeChecklist.find(x => x.id === id);
+    if (!item) return;
+    const n = parseInt(val, 10);
+    item.kitSize = n > 1 ? n : null;
+    construirEtiquetasChecklist();
+    renderizarPreviaMkt(previasMktAtuais);
+    gerarHtmlImpressaoMkt(previasMktAtuais);
+  }
+
+  function alterarCampoItem(id, campo, val) {
+    const item = itensShopeeChecklist.find(x => x.id === id);
+    if (!item) return;
+    item[campo] = val;
+    if (campo === 'qty') construirEtiquetasChecklist();
+    renderizarPreviaMkt(previasMktAtuais);
+    gerarHtmlImpressaoMkt(previasMktAtuais);
+  }
+
+  // --- ZPL (~DG / ^XG / ^FD / ^IDR) ---
   function pareceConteudoZPL(texto) {
     return /(~DG|\^XA)/i.test(String(texto || ''));
   }
 
-  // Expande compressão ASCII ZPL (~DG) respeitando linha a linha (rowBytes)
-  function expandirDadosZPL(rawDados, alturaLinhas, rowBytes) {
+  function expandirDadosZPL(rawDados, alturaLinhas, rowBytes, modo = 'rle-line') {
     const clean = String(rawDados || '').replace(/[\r\n\s]/g, '');
     const totalEsperado = alturaLinhas * rowBytes;
     const bytes = [];
+
+    if (modo === 'hex-raw') {
+      const hexOnly = clean.replace(/[^0-9A-Fa-f]/g, '');
+      for (let i = 0; i < hexOnly.length - 1 && bytes.length < totalEsperado; i += 2) {
+        bytes.push(parseInt(hexOnly.slice(i, i + 2), 16));
+      }
+      while (bytes.length < totalEsperado) bytes.push(0);
+      return bytes.slice(0, totalEsperado);
+    }
 
     const repeatMap = {
       g: 1, h: 2, i: 3, j: 4, k: 5, l: 6, m: 7, n: 8, o: 9,
@@ -785,84 +1269,59 @@
       P: 200, Q: 220, R: 240, S: 260, T: 280, U: 300, V: 320, W: 340, X: 360, Y: 380, Z: 400
     };
 
-    let idx = 0;
-    let repeatCount = 0;
-    let ultimaLinhaBytes = new Array(rowBytes).fill(0);
+    let idx = 0, repeatCount = 0;
+    let ultimaLinha = new Array(rowBytes).fill(0);
     let linhaAtual = [];
 
-    function gravarLinhaCompleta(arrLinha) {
-      const linhaFinal = new Array(rowBytes).fill(0);
-      for (let i = 0; i < Math.min(rowBytes, arrLinha.length); i++) {
-        linhaFinal[i] = arrLinha[i];
-      }
-      for (let i = 0; i < rowBytes && bytes.length < totalEsperado; i++) {
-        bytes.push(linhaFinal[i]);
-      }
-      ultimaLinhaBytes = linhaFinal;
+    function gravarLinha(arr) {
+      const linha = new Array(rowBytes).fill(0);
+      for (let i = 0; i < Math.min(rowBytes, arr.length); i++) linha[i] = arr[i];
+      for (let i = 0; i < rowBytes && bytes.length < totalEsperado; i++) bytes.push(linha[i]);
+      ultimaLinha = linha;
     }
 
     while (idx < clean.length && bytes.length < totalEsperado) {
       const ch = clean[idx];
-
-      if (repeatMap[ch] !== undefined) {
-        repeatCount += repeatMap[ch];
-        idx++;
-        continue;
-      }
+      if (repeatMap[ch] !== undefined) { repeatCount += repeatMap[ch]; idx++; continue; }
 
       if (ch === ':') {
-        if (linhaAtual.length > 0) {
-          gravarLinhaCompleta(linhaAtual);
-          linhaAtual = [];
-        }
+        if (linhaAtual.length > 0) { gravarLinha(linhaAtual); linhaAtual = []; }
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) {
-          gravarLinhaCompleta(ultimaLinhaBytes);
-        }
-        idx++;
-        continue;
+        for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) gravarLinha(ultimaLinha);
+        idx++; continue;
       }
 
       if (ch === ',') {
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-        for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) {
-          gravarLinhaCompleta(linhaAtual);
-          linhaAtual = [];
-        }
-        idx++;
-        continue;
+        for (let r = 0; r < vezes && bytes.length < totalEsperado; r++) { gravarLinha(linhaAtual); linhaAtual = []; }
+        idx++; continue;
       }
 
       if (/[0-9A-Fa-f]/.test(ch) && idx + 1 < clean.length && /[0-9A-Fa-f]/.test(clean[idx + 1])) {
         const val = parseInt(clean.slice(idx, idx + 2), 16);
         const vezes = repeatCount > 0 ? repeatCount : 1;
         repeatCount = 0;
-
         for (let v = 0; v < vezes && bytes.length < totalEsperado; v++) {
-          linhaAtual.push(val);
-          if (linhaAtual.length === rowBytes) {
-            gravarLinhaCompleta(linhaAtual);
-            linhaAtual = [];
+          if (modo === 'rle-stream') {
+            bytes.push(val);
+          } else {
+            linhaAtual.push(val);
+            if (linhaAtual.length === rowBytes) { gravarLinha(linhaAtual); linhaAtual = []; }
           }
         }
-        idx += 2;
-        continue;
+        idx += 2; continue;
       }
-
       idx++;
     }
 
-    if (linhaAtual.length > 0 && bytes.length < totalEsperado) {
-      gravarLinhaCompleta(linhaAtual);
-    }
-
+    if (linhaAtual.length > 0 && bytes.length < totalEsperado) gravarLinha(linhaAtual);
     while (bytes.length < totalEsperado) bytes.push(0);
     return bytes.slice(0, totalEsperado);
   }
 
-  function extrairGraficosDG(zplCompleto) {
+  function extrairGraficosDG(zplCompleto, modo = 'rle-line') {
     const graficos = {};
     const texto = String(zplCompleto || '');
     const dgRegex = /~DG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\s\S]*?)(?=(?:~[A-Z]{2}|\^XA|\^XZ|$))/gi;
@@ -873,56 +1332,42 @@
       const nomeCurto = nomeRaw.split(':').pop();
       const totalBytes = Number(m[2]) || 0;
       const rowBytes = Math.max(1, Number(m[3]) || 1);
-      const rawDados = m[4] || '';
-
       const alturaLinhas = Math.max(1, Math.round(totalBytes / rowBytes));
       const larguraPx = rowBytes * 8;
-      const bytesExpandidos = expandirDadosZPL(rawDados, alturaLinhas, rowBytes);
+      const bytesExp = expandirDadosZPL(m[4] || '', alturaLinhas, rowBytes, modo);
 
-      const graphicCanvas = document.createElement('canvas');
-      graphicCanvas.width = larguraPx;
-      graphicCanvas.height = alturaLinhas;
-      const gCtx = graphicCanvas.getContext('2d');
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = larguraPx;
+      gCanvas.height = alturaLinhas;
+      const gCtx = gCanvas.getContext('2d');
       gCtx.imageSmoothingEnabled = false;
-
       const imgData = gCtx.createImageData(larguraPx, alturaLinhas);
       const data = imgData.data;
 
-      let byteIdx = 0;
+      let bIdx = 0;
       for (let y = 0; y < alturaLinhas; y++) {
         for (let b = 0; b < rowBytes; b++) {
-          const byteVal = bytesExpandidos[byteIdx++] || 0;
+          const byteVal = bytesExp[bIdx++] || 0;
           for (let bit = 0; bit < 8; bit++) {
             const ativo = ((byteVal >> (7 - bit)) & 1) === 1;
-            const x = b * 8 + bit;
-            const idx = (y * larguraPx + x) * 4;
-            if (ativo) {
-              data[idx] = 0;
-              data[idx + 1] = 0;
-              data[idx + 2] = 0;
-              data[idx + 3] = 255;
-            } else {
-              data[idx] = 255;
-              data[idx + 1] = 255;
-              data[idx + 2] = 255;
-              data[idx + 3] = 255;
-            }
+            const idx = (y * larguraPx + (b * 8 + bit)) * 4;
+            data[idx] = ativo ? 0 : 255;
+            data[idx + 1] = ativo ? 0 : 255;
+            data[idx + 2] = ativo ? 0 : 255;
+            data[idx + 3] = 255;
           }
         }
       }
-
       gCtx.putImageData(imgData, 0, 0);
-      graficos[nomeRaw] = { canvas: graphicCanvas, totalBytes, alturaLinhas, larguraPx };
-      graficos[nomeCurto] = { canvas: graphicCanvas, totalBytes, alturaLinhas, larguraPx };
+      graficos[nomeRaw] = { canvas: gCanvas, totalBytes, alturaLinhas, larguraPx };
+      graficos[nomeCurto] = { canvas: gCanvas, totalBytes, alturaLinhas, larguraPx };
     }
-
     return graficos;
   }
 
   function processarBlocoZPL(zplTexto, incluirCabecalho, prodNome, prodQtd) {
     if (!incluirCabecalho) return zplTexto;
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 58);
-
     return zplTexto.replace(/\^XA([\s\S]*?)\^XZ/gi, (full, miolo) => {
       if (/^\s*\^IDR:/i.test(miolo.trim())) return full;
       return `^XA\n^FO15,12^GB780,38,2^FS\n^FO25,20^A0N,24,24^FD${textoHeader}^FS${miolo}\n^XZ`;
@@ -943,7 +1388,6 @@
     canvas.height = 900;
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -954,85 +1398,60 @@
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
       ctx.strokeRect(14, 12, canvas.width - 28, 38);
-
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 16px Arial, sans-serif';
       ctx.fillText(textoHeader, 22, 37, canvas.width - 44);
       yCursor = 56;
     }
 
-    const areaAltura = canvas.height - yCursor - 10;
-    const areaLargura = canvas.width - 20;
-
+    const areaH = canvas.height - yCursor - 10;
+    const areaW = canvas.width - 20;
     const xgMatch = blocoZpl.match(/\^FO(\d+),(\d+)[\s\S]*?\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i) ||
                     blocoZpl.match(/\^XG\s*([A-Z0-9._:-]+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
 
-    let desenhouAlgo = false;
-
+    let desenhou = false;
     if (xgMatch) {
       const temFo = xgMatch.length === 6;
       const nomeGraf = (temFo ? xgMatch[3] : xgMatch[1]).toUpperCase();
       const nomeCurto = nomeGraf.split(':').pop();
       const mx = Number(temFo ? xgMatch[4] : xgMatch[2]) || 1;
       const my = Number(temFo ? xgMatch[5] : xgMatch[3]) || 1;
-      const entryGraf = graficosDG[nomeGraf] || graficosDG[nomeCurto];
-
-      if (entryGraf && entryGraf.canvas) {
-        const gCanvas = entryGraf.canvas;
-        const wScaled = gCanvas.width * mx;
-        const hScaled = gCanvas.height * my;
-        const fitScale = Math.min(areaLargura / wScaled, areaAltura / hScaled);
-        const drawW = Math.max(10, Math.round(wScaled * fitScale));
-        const drawH = Math.max(10, Math.round(hScaled * fitScale));
-        const drawX = Math.round(10 + (areaLargura - drawW) / 2);
-        const drawY = Math.round(yCursor);
-
-        ctx.drawImage(gCanvas, drawX, drawY, drawW, drawH);
-        desenhouAlgo = true;
+      const entry = graficosDG[nomeGraf] || graficosDG[nomeCurto];
+      if (entry && entry.canvas) {
+        const wS = entry.canvas.width * mx;
+        const hS = entry.canvas.height * my;
+        const scale = Math.min(areaW / wS, areaH / hS);
+        const dW = Math.max(10, Math.round(wS * scale));
+        const dH = Math.max(10, Math.round(hS * scale));
+        ctx.drawImage(entry.canvas, Math.round(10 + (areaW - dW) / 2), Math.round(yCursor), dW, dH);
+        desenhou = true;
       }
     }
 
-    const scaleX = canvas.width / 812;
-    const scaleY = canvas.height / 1218;
     const lines = blocoZpl.split(/\r?\n/).join('');
     const cmdRegex = /\^FO(\d+),(\d+)[\s\S]*?\^FD([\s\S]*?)\^FS/gi;
-    let match;
-
-    while ((match = cmdRegex.exec(lines)) !== null) {
-      const rawX = Number(match[1]) || 0;
-      const rawY = Number(match[2]) || 0;
-      const txt = (match[3] || '').replace(/\^[\s\S]*$/, '').trim();
+    let m;
+    while ((m = cmdRegex.exec(lines)) !== null) {
+      const txt = (m[3] || '').replace(/\^[\s\S]*$/, '').trim();
       if (!txt) continue;
-
-      const trechoAnterior = lines.slice(Math.max(0, match.index - 40), match.index);
-      const fontMatch = trechoAnterior.match(/\^A[A-Z0-9]*[NRI],(\d+)/i);
-      const fontSize = fontMatch ? Math.max(12, Math.min(34, Math.round(Number(fontMatch[1]) * scaleY * 0.85))) : 16;
-
       ctx.fillStyle = '#000000';
-      ctx.font = `bold ${fontSize}px monospace, Arial, sans-serif`;
-      ctx.fillText(
-        txt,
-        Math.max(16, Math.min(canvas.width - 20, rawX * scaleX)),
-        Math.max(yCursor + 14, Math.min(canvas.height - 20, rawY * scaleY + yCursor * 0.5)),
-        canvas.width - 32
-      );
-      desenhouAlgo = true;
+      ctx.font = 'bold 16px monospace, Arial, sans-serif';
+      ctx.fillText(txt, Math.max(16, Math.min(canvas.width - 20, Number(m[1]) * (600 / 812))), Math.max(yCursor + 14, Math.min(canvas.height - 20, Number(m[2]) * (900 / 1218) + yCursor * 0.5)), canvas.width - 32);
+      desenhou = true;
     }
 
-    if (!desenhouAlgo) {
+    if (!desenhou) {
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
-      ctx.strokeRect(20, yCursor, canvas.width - 40, areaAltura);
+      ctx.strokeRect(20, yCursor, canvas.width - 40, areaH);
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 18px Arial, sans-serif';
       ctx.fillText('ETIQUETA ZPL DETECTADA', 36, yCursor + 36);
-      ctx.font = '13px monospace';
-      ctx.fillText('Gráfico ZPL não renderizado neste bloco.', 36, yCursor + 66);
     }
-
     return canvas.toDataURL('image/png');
   }
 
+  // --- EXTRAÇÃO DE ARQUIVOS (.ZIP, .PDF, .ZPL, .TXT) ---
   async function extrairArquivosDeEntrada(files) {
     const zpls = [];
     const pdfBuffers = [];
@@ -1041,38 +1460,26 @@
       const nome = (file.name || '').toLowerCase();
       if (nome.endsWith('.zip')) {
         const zip = await JSZip.loadAsync(await file.arrayBuffer());
-        const entries = Object.values(zip.files);
-
-        for (const entry of entries) {
+        for (const entry of Object.values(zip.files)) {
           if (entry.dir) continue;
-          const entryName = entry.name || '';
-          const lower = entryName.toLowerCase();
+          const eName = entry.name || '';
+          const lower = eName.toLowerCase();
+          if (eName.includes('__MACOSX') || eName.split('/').pop().startsWith('._') || lower.endsWith('.ds_store')) continue;
 
-          if (
-            entryName.includes('__MACOSX') ||
-            entryName.split('/').pop().startsWith('._') ||
-            lower.endsWith('.ds_store')
-          ) {
-            continue;
-          }
-
-          if (lower.endsWith('.pdf')) {
-            pdfBuffers.push(await entry.async('arraybuffer'));
-          } else if (lower.endsWith('.zpl') || lower.endsWith('.txt')) {
-            const conteudo = await entry.async('string');
-            if (conteudo && conteudo.trim()) zpls.push(conteudo);
+          if (lower.endsWith('.pdf')) pdfBuffers.push(await entry.async('arraybuffer'));
+          else if (lower.endsWith('.zpl') || lower.endsWith('.txt')) {
+            const c = await entry.async('string');
+            if (c && c.trim()) zpls.push(c);
           } else {
             try {
-              const txt = await entry.async('string');
-              if (pareceConteudoZPL(txt)) {
-                zpls.push(txt);
-              }
+              const t = await entry.async('string');
+              if (pareceConteudoZPL(t)) zpls.push(t);
             } catch (e) {}
           }
         }
       } else if (nome.endsWith('.zpl') || nome.endsWith('.txt')) {
-        const conteudo = await file.text();
-        if (conteudo && conteudo.trim()) zpls.push(conteudo);
+        const c = await file.text();
+        if (c && c.trim()) zpls.push(c);
       } else if (nome.endsWith('.pdf')) {
         pdfBuffers.push(await file.arrayBuffer());
       }
@@ -1080,52 +1487,144 @@
     return { zpls, pdfBuffers };
   }
 
+  function renderizarPreviaMkt(lista) {
+    const card = document.getElementById('mkt-preview-card');
+    const grid = document.getElementById('mkt-preview-grid');
+    if (!lista.length) { card.style.display = 'none'; grid.innerHTML = ''; return; }
+
+    card.style.display = 'block';
+    grid.innerHTML = lista.map((item, idx) => `
+      <div class="preview-card">
+        <div class="preview-meta">
+          <span>Etiqueta #${idx + 1}</span>
+          <span>${escapeHtml(item.orderId || '')}</span>
+        </div>
+        <img src="${item.dataUrl}" alt="Etiqueta ${idx + 1}" />
+        <div style="font-size:0.74rem; color:#475569; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          ${escapeHtml(item.headerText || '')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function gerarHtmlImpressaoMkt(lista) {
+    const printEl = document.getElementById('printContainer');
+    printEl.innerHTML = lista.map(item => `
+      <div class="print-page">
+        <div style="border:1.5px solid #000; padding:1.5mm 2.5mm; font-weight:800; font-size:8pt; margin-bottom:1.5mm; background:#f8fafc;">
+          ${escapeHtml(item.headerText || '')}
+        </div>
+        <div style="flex:1 1 auto; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+          <img src="${item.dataUrl}" style="width:100%; height:100%; object-fit:contain; display:block;" />
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('btn-imprimir-mkt').disabled = lista.length === 0;
+  }
+
+  function imprimirEtiquetasMkt() {
+    if (!previasMktAtuais.length) return;
+    gerarHtmlImpressaoMkt(previasMktAtuais);
+    window.print();
+  }
+
+  async function gerarPdfComJsPDF(listaPaginas, incluirCabecalho, filename) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 150], compress: true });
+
+    for (let i = 0; i < listaPaginas.length; i++) {
+      if (i > 0) doc.addPage([100, 150], 'portrait');
+      const item = listaPaginas[i];
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, 100, 150, 'F');
+
+      let yTop = 2.2;
+      if (incluirCabecalho && item.headerText) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(2.5, 2.2, 93.5, 7.5, 'F');
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.35);
+        doc.rect(2.5, 2.2, 93.5, 7.5, 'S');
+        doc.setTextColor(0, 0, 0);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.2);
+        const linhasHdr = doc.splitTextToSize(item.headerText, 90).slice(0, 2);
+        doc.text(linhasHdr, 4.0, 5.2);
+        yTop = 11.2;
+      }
+
+      if (item.dataUrl) {
+        const availW = 93.5;
+        const availH = 150 - yTop - 2.2;
+        const props = doc.getImageProperties(item.dataUrl);
+        const scale = Math.min(availW / props.width, availH / props.height);
+        const dW = props.width * scale;
+        const dH = props.height * scale;
+        doc.addImage(item.dataUrl, 'PNG', 2.5 + (availW - dW) / 2, yTop + (availH - dH) / 2, dW, dH, undefined, 'FAST');
+      }
+    }
+
+    doc.save(filename);
+  }
+
   async function processarMarketplaces() {
     if (!arquivosSelecionados.length) {
-      mostrarStatusMkt('Selecione ou arraste pelo menos um arquivo (.zpl, .txt, .pdf ou .zip).');
+      mostrarStatusMkt('Selecione ou arraste pelo menos um arquivo (.pdf, .zpl, .txt ou .zip).');
       return;
     }
 
+    setProgressoMkt(10, true);
     mostrarStatusMkt('Lendo arquivos e extraindo conteúdo...');
-    document.getElementById('mkt-preview-grid').innerHTML = '';
+    paginasShopeeRenderizadas = [];
+    itensShopeeChecklist = [];
+    previasMktAtuais = [];
 
     const incluirCabecalho = document.getElementById('mkt-show-header').checked;
     const prodNome = document.getElementById('mkt-prod-nome').value.trim();
     const prodQtd = document.getElementById('mkt-prod-qtd').value.trim();
     const layoutEntrada = document.getElementById('mkt-layout-entrada').value;
+    const zplModo = document.getElementById('mkt-zpl-mode').value;
     const formatoSaida = document.getElementById('mkt-formato-saida').value;
 
-    let extraido;
-    try {
-      extraido = await extrairArquivosDeEntrada(arquivosSelecionados);
-    } catch (err) {
-      console.error(err);
-      mostrarStatusMkt('Erro ao ler o arquivo enviado. Verifique se o .ZIP não está corrompido.');
-      return;
-    }
+    const { zpls, pdfBuffers } = await extrairArquivosDeEntrada(arquivosSelecionados);
+    setProgressoMkt(35, true);
 
-    const { zpls, pdfBuffers } = extraido;
-
+    // Saída ZPL
     if (formatoSaida === 'zpl') {
       if (!zpls.length) {
-        mostrarStatusMkt('Nenhum conteúdo ZPL/TXT foi encontrado dentro do arquivo enviado.');
+        mostrarStatusMkt('Nenhum conteúdo ZPL/TXT encontrado para exportar em .zpl.');
+        setProgressoMkt(0, false);
         return;
       }
-      const zplFinal = zpls
-        .map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd))
-        .join('\n');
-
-      const qtdEtiquetas = zpls.reduce((acc, z) => acc + extrairBlocosZPL(z).length, 0);
-      baixarBlob(
-        new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }),
-        'etiquetas-atualizadas.zpl'
-      );
-      mostrarStatusMkt(
-        `Concluído! ${qtdEtiquetas} etiqueta(s) ZPL processada(s) e baixada(s) em .zpl.`
-      );
+      const zplFinal = zpls.map(z => processarBlocoZPL(z, incluirCabecalho, prodNome, prodQtd)).join('\n');
+      baixarBlob(new Blob([zplFinal], { type: 'text/plain;charset=utf-8' }), 'etiquetas-atualizadas.zpl');
+      setProgressoMkt(100, false);
+      mostrarStatusMkt(`Concluído! Arquivo .zpl gerado com ${zpls.length} bloco(s) de entrada.`);
       return;
     }
 
+    // Verifica se deve usar fluxo de Checklist Shopee (PDF.js)
+    if (pdfBuffers.length > 0 && (layoutEntrada === 'shopee-checklist' || layoutEntrada === 'auto')) {
+      const chk = await extrairChecklistDePdfBuffers(pdfBuffers);
+      setProgressoMkt(65, true);
+
+      if (chk.isChecklist && layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
+        paginasShopeeRenderizadas = chk.pages;
+        itensShopeeChecklist = chk.items;
+        construirEtiquetasChecklist();
+
+        if (formatoSaida === 'pdf-10x15') {
+          await gerarPdfComJsPDF(previasMktAtuais, incluirCabecalho, 'etiquetas-shopee-10x15.pdf');
+        }
+        renderizarPreviaMkt(previasMktAtuais);
+        gerarHtmlImpressaoMkt(previasMktAtuais);
+        setProgressoMkt(100, false);
+        mostrarStatusMkt(`Concluído! ${previasMktAtuais.length} etiqueta(s) Shopee processada(s) com recorte e dados do checklist.`);
+        return;
+      }
+    }
+
+    // Fluxo geral: ZPL (~DG / ^XG) + PDFs (10x15, A4 2x2, A4 2-up) via pdf-lib
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const docSaida = await PDFDocument.create();
     const fontBold = await docSaida.embedFont(StandardFonts.HelveticaBold);
@@ -1133,33 +1632,31 @@
     const W10 = 283.46;
     const H15 = 425.20;
     const paginas10x15 = [];
-    const previasPng = [];
     const textoHeader = `${prodNome || 'PRODUTO'} | QTD: ${prodQtd || '1 UN'}`.toUpperCase().substring(0, 52);
     let infoGraficos = [];
 
     if (layoutEntrada !== 'a4-4' && layoutEntrada !== 'a4-2' && layoutEntrada !== '10x15') {
       for (const zplTexto of zpls) {
-        const graficosDG = extrairGraficosDG(zplTexto);
+        const graficosDG = extrairGraficosDG(zplTexto, zplModo);
         Object.values(graficosDG).forEach(g => {
-          if (g && !infoGraficos.some(item => item.larguraPx === g.larguraPx && item.alturaLinhas === g.alturaLinhas)) {
-            infoGraficos.push(g);
-          }
+          if (g && !infoGraficos.some(x => x.larguraPx === g.larguraPx && x.alturaLinhas === g.alturaLinhas)) infoGraficos.push(g);
         });
         const blocos = extrairBlocosZPL(zplTexto);
         for (const bloco of blocos) {
           const pngDataUrl = renderizarZPLParaPngDataUrl(bloco, graficosDG, incluirCabecalho, textoHeader);
           const pngImage = await docSaida.embedPng(pngDataUrl);
           paginas10x15.push({ pngImage, isZplPng: true });
-          previasPng.push(pngDataUrl);
+          previasMktAtuais.push({ dataUrl: pngDataUrl, headerText: textoHeader, orderId: 'ZPL' });
         }
       }
     }
+
+    setProgressoMkt(70, true);
 
     if (layoutEntrada !== 'zpl-txt') {
       for (const buf of pdfBuffers) {
         const srcDoc = await PDFDocument.load(buf);
         const total = srcDoc.getPageCount();
-
         for (let i = 0; i < total; i++) {
           const srcPage = srcDoc.getPage(i);
           const { width, height } = srcPage.getSize();
@@ -1189,7 +1686,8 @@
     }
 
     if (!paginas10x15.length) {
-      mostrarStatusMkt('Nenhuma etiqueta ZPL ou página de PDF encontrada para gerar o PDF.');
+      setProgressoMkt(0, false);
+      mostrarStatusMkt('Nenhuma etiqueta ZPL ou página de PDF encontrada para gerar a saída.');
       return;
     }
 
@@ -1197,20 +1695,10 @@
       for (const item of paginas10x15) {
         const page = docSaida.addPage([W10, H15]);
         if (item.isZplPng) {
-          page.drawImage(item.pngImage, {
-            x: 0,
-            y: 0,
-            width: W10,
-            height: H15
-          });
+          page.drawImage(item.pngImage, { x: 0, y: 0, width: W10, height: H15 });
         } else {
           const topOffset = incluirCabecalho ? 22 : 0;
-          page.drawPage(item.embedded, {
-            x: 0,
-            y: 0,
-            width: W10,
-            height: H15 - topOffset
-          });
+          page.drawPage(item.embedded, { x: 0, y: 0, width: W10, height: H15 - topOffset });
           if (incluirCabecalho) {
             page.drawRectangle({ x: 4, y: H15 - 20, width: W10 - 8, height: 16, color: rgb(0.95, 0.96, 0.98), borderColor: rgb(0, 0, 0), borderWidth: 1 });
             page.drawText(textoHeader, { x: 8, y: H15 - 15, size: 7.5, font: fontBold, color: rgb(0, 0, 0) });
@@ -1218,8 +1706,7 @@
         }
       }
     } else {
-      const WA4 = 595.28;
-      const HA4 = 841.89;
+      const WA4 = 595.28, HA4 = 841.89;
       for (let i = 0; i < paginas10x15.length; i += 4) {
         const page = docSaida.addPage([WA4, HA4]);
         const coords = [
@@ -1247,23 +1734,14 @@
 
     const pdfBytes = await docSaida.save();
     baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `etiquetas-${formatoSaida}.pdf`);
-    if (previasPng.length) renderizarPreviaMkt(previasPng);
+    renderizarPreviaMkt(previasMktAtuais);
+    gerarHtmlImpressaoMkt(previasMktAtuais);
+    setProgressoMkt(100, false);
 
     const resumoDG = infoGraficos.length
       ? infoGraficos.map(g => `${g.larguraPx}x${g.alturaLinhas}px (${g.totalBytes}B)`).join(', ')
-      : 'nenhum ~DG detectado';
-    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em PDF | Gráficos ~DG: ${resumoDG}.`);
-  }
-
-  function baixarBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+      : 'nenhum ~DG';
+    mostrarStatusMkt(`Concluído! ${paginas10x15.length} etiqueta(s) gerada(s) em ${formatoSaida} | Gráficos ~DG: ${resumoDG}.`);
   }
 
   // --- CORREIOS / VIACEP / DECLARAÇÃO ---
@@ -1288,7 +1766,7 @@
     itensDeclaracao.forEach((item, idx) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><input type="text" value="${item.desc}" oninput="itensDeclaracao[${idx}].desc=this.value; atualizarPreviewCorreios()" /></td>
+        <td><input type="text" value="${escapeHtml(item.desc)}" oninput="itensDeclaracao[${idx}].desc=this.value; atualizarPreviewCorreios()" /></td>
         <td><input type="number" min="1" value="${item.qtd}" oninput="itensDeclaracao[${idx}].qtd=Number(this.value)||1; atualizarPreviewCorreios()" /></td>
         <td><input type="number" step="0.01" value="${item.valor}" oninput="itensDeclaracao[${idx}].valor=Number(this.value)||0; atualizarPreviewCorreios()" /></td>
         <td><button class="btn btn-outline btn-sm" onclick="removerItemDeclaracao(${idx})">X</button></td>
@@ -1350,7 +1828,7 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${idx + 1}</td>
-        <td>${it.desc || '-'}</td>
+        <td>${escapeHtml(it.desc || '-')}</td>
         <td>${it.qtd || 1}</td>
         <td>${(Number(it.valor) || 0).toFixed(2).replace('.', ',')}</td>
       `;
