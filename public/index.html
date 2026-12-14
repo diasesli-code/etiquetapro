@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Centraliza na horizontal, expande nas laterais, ajusta a altura de forma proporcional e mantém uma linha pontilhada limpa na tesoura.</p>
+        <p class="sub">Centraliza o campo escrito na altura em relação às linhas pontilhadas e ajusta o enquadramento em 10×15 cm.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Proporcional)</span>
+          <span class="badge">.PDF Mercado Livre (1 por folha 10×15 + Alinhado à linha pontilhada)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -1515,7 +1515,7 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Centraliza na horizontal, deixa 1 linha pontilhada na tesoura e ajusta a altura para ficar proporcional
+  // Centraliza o campo escrito na altura em relação às linhas pontilhadas e equilibra as bordas laterais
   function compactarEspacosCanvas(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
@@ -1527,6 +1527,7 @@
       return imgData[idx] < 238 || imgData[idx + 1] < 238 || imgData[idx + 2] < 238;
     };
 
+    // Detecta limites laterais reais evitando bordas verticais finas soltas nas pontas
     let minX = w, maxX = 0;
     for (let y = 0; y < h; y += 2) {
       for (let x = 0; x < w; x++) {
@@ -1584,7 +1585,6 @@
       return true;
     });
 
-    const maxGapInterno = 1;
     const partes = [];
     let alturaFinal = 0;
 
@@ -1597,7 +1597,9 @@
       } else {
         const ehExtremidade = (i === 0 || i === segmentosFiltrados.length - 1);
         if (!ehExtremidade) {
-          const dh = Math.min(segH, maxGapInterno);
+          // Respiro equilibrado para centralizar a parte escrita em relação à linha pontilhada
+          const gapAlvo = segH > 20 ? 7 : 2;
+          const dh = Math.min(segH, gapAlvo);
           partes.push({ sy: seg.y1, sh: segH, dy: alturaFinal, dh });
           alturaFinal += dh;
         }
@@ -1769,7 +1771,6 @@
           doc.setFillColor(255, 255, 255);
           doc.rect(0, 0, 100, 150, 'F');
 
-          // Centraliza na horizontal e ajusta a altura para ficar mais proporcional na folha 100x150 mm
           const marginX = 0.5;
           const marginY = 3.0;
           const availW = 100 - marginX * 2;
