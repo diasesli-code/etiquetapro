@@ -393,7 +393,7 @@
         <div class="brand-logo">E</div>
         <div class="brand">
           <h1>EtiquetaPro • Jaraguá Hub</h1>
-          <span>Mercado Livre 10×15 cm (com ou sem descrição), ZPL (:Z64:), PDF Shopee Checklist, ZIP e Correios</span>
+          <span>Mercado Livre 10×15 cm (A4 3 por folha, térmica, com ou sem descrição), ZPL (:Z64:), Shopee e Correios</span>
         </div>
       </div>
       <a class="hub-link" href="https://jaraguahub.com.br">← Voltar ao Portal</a>
@@ -414,10 +414,10 @@
     <section id="aba-marketplaces" class="panel active">
       <div class="card">
         <h2>Conversor e Alinhador de Etiquetas para PDF 10×15 cm</h2>
-        <p class="sub">Suporta etiquetas do Mercado Livre com ou sem descrição no cabeçalho (incluindo 3 por folha e formato térmico), ignorando a folha de controle.</p>
+        <p class="sub">Separa etiquetas do Mercado Livre (incluindo A4 com 3 por folha e modelo térmico sem descrição) para 10×15 cm e ignora a folha de controle.</p>
 
         <div class="badge-row">
-          <span class="badge">.PDF Mercado Livre (Com ou sem descrição · 10×15 térmica)</span>
+          <span class="badge">.PDF Mercado Livre (A4 3 por folha / Térmica → 10×15 cm)</span>
           <span class="badge">.PDF Shopee (Checklist + Corte automático)</span>
           <span class="badge">.ZPL / .TXT (:Z64: → PDF 10×15 cm)</span>
           <span class="badge">.ZIP (Lote misto)</span>
@@ -470,7 +470,7 @@
             <label for="mkt-layout-entrada">Tipo / Layout de Entrada</label>
             <select id="mkt-layout-entrada">
               <option value="auto">Detectar automaticamente (Mercado Livre, Shopee Checklist, ZPL, ZIP ou A4)</option>
-              <option value="ml-grid">Mercado Livre PDF (1 etiqueta por folha 10×15, sem folha de controle)</option>
+              <option value="ml-grid">Mercado Livre PDF (A4 3 por folha / térmica → 10×15, sem folha de controle)</option>
               <option value="shopee-checklist">PDF Shopee com Checklist (recorte 10×15 + itens/kits)</option>
               <option value="zpl-txt">ZPL / TXT / ZIP (converter código ZPL para PDF 10×15)</option>
               <option value="a4-2">PDF A4 com 2 etiquetas por folha (superior/inferior)</option>
@@ -1515,20 +1515,18 @@
            (/identifica[çc][ãa]o/i.test(joined) && /quantidade/i.test(joined) && !/destinat[áa]rio/i.test(joined));
   }
 
-  // Detecta se uma etiqueta já está no modelo térmico sem cabeçalho de descrição de produto
+  // Identifica se o recorte já vem no formato térmico sem descrição de produto no topo
   function etiquetaJaEhTermicaSemDescricao(cropCanvas) {
     const w = cropCanvas.width;
     const h = cropCanvas.height;
     const ctx = cropCanvas.getContext('2d');
-    const topBand = ctx.getImageData(0, 0, w, Math.min(h, Math.round(h * 0.22))).data;
+    const topBand = ctx.getImageData(0, 0, w, Math.min(h, Math.round(h * 0.14))).data;
     let escurosTopo = 0;
     for (let i = 0; i < topBand.length; i += 16) {
       if (topBand[i] < 230 || topBand[i + 1] < 230 || topBand[i + 2] < 230) escurosTopo++;
     }
-    const proporcaoTopo = escurosTopo / (topBand.length / 16);
-    // Etiqueta térmica sem descrição costuma ter pouca tinta no topo superior ou ser já proporcional a 10x15
-    const proporcaoAspecto = w / Math.max(1, h);
-    return proporcaoTopo < 0.035 && proporcaoAspecto > 0.55 && proporcaoAspecto < 0.78;
+    const proporcaoTopo = escurosTopo / Math.max(1, topBand.length / 16);
+    return proporcaoTopo < 0.03;
   }
 
   // Centraliza o campo escrito na altura em relação às linhas pontilhadas e equilibra as bordas laterais
@@ -1690,15 +1688,16 @@
           whiteGapX = 0;
         } else if (inCol) {
           whiteGapX++;
-          if (whiteGapX >= 14) {
-            if (x - whiteGapX - cStart > 80) {
+          // Suporta tanto 3 colunas lado a lado em A4 quanto etiquetas espaçadas
+          if (whiteGapX >= 8) {
+            if (x - whiteGapX - cStart > 70) {
               boxes.push({ x1: cStart, y1: rb.y1, x2: x - whiteGapX, y2: rb.y2 });
             }
             inCol = false;
           }
         }
       }
-      if (inCol && w - cStart > 80) {
+      if (inCol && w - cStart > 70) {
         boxes.push({ x1: cStart, y1: rb.y1, x2: w - 1, y2: rb.y2 });
       }
     }
